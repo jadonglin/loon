@@ -18,7 +18,7 @@ const MAP = [
   { host: 'app.nio.com',                   domains: ['app.nio.com', 'www.nio.cn'],             label: '蔚来',       env: 'weilai',        sep: '\n', type: 'header', field: 'authorization', strip: 'Bearer ' },
   { host: 'uaa2c.chery.cn',                domains: ['uaa2c.chery.cn'],                        label: '奇瑞汽车',   env: 'chery',         sep: '&',  type: 'respjson', field: 'access_token', strip: '' },
   { host: 'bbs.360.cn',                    domains: ['bbs.360.cn'],                            label: '360社区',    env: 'BBS360_COOKIE', sep: '&',  type: 'header', field: 'Cookie', strip: '' },
-  { host: 'smzdm.com',                     domains: ['www.smzdm.com', 'smzdm.com'],            label: '什么值得买', env: 'SMZDM_COOKIE',  sep: '&',  type: 'cookie_with', need: 'user', field: 'Cookie', strip: '' },
+  { host: 'smzdm.com',                     domains: ['smzdm.com'],                             label: '什么值得买', env: 'SMZDM_COOKIE',  sep: '&',  type: 'cookie_with', need: 'user', field: 'Cookie', strip: '' },
   { host: 'www.v2ex.com',                  domains: ['www.v2ex.com'],                          label: 'V2EX',       env: 'V2EX_COOKIE',   sep: '&',  type: 'cookie_with', need: 'A2', field: 'Cookie', strip: '' },
   { host: 'www.fnnas.com',                 domains: ['www.fnnas.com'],                         label: '飞牛社区',   env: 'FAMMI_COOKIE',  sep: '&',  type: 'cookie_with', need: 'bbs_sid', field: 'Cookie', strip: '' },
   { host: 'www.right.com.cn/forum',        domains: ['www.right.com.cn'],                      label: '恩山论坛',   env: 'ENSHAN_COOKIE', sep: '&',  type: 'header', field: 'Cookie', strip: '' },
@@ -125,12 +125,26 @@ function pushToQinglong(item, value, note, cb) {
   });
 }
 
+// 命中域名但没提取到凭证时给一次提示（Loon 脚本每次独立执行，节流状态只能存持久化；5 分钟一次防骚扰）
+function throttleNotify(item, reason) {
+  const key = 'QLNOTIFY_' + item.env;
+  const last = parseInt($persistentStore.read(key) || '0', 10);
+  const now = Date.now();
+  if (now - last < 5 * 60 * 1000) return;
+  $persistentStore.write(String(now), key);
+  $notification.post('🟡 检测到 ' + item.label + ' 请求', '未捕获凭证：' + reason, '未登录请先登录一次；已登录仍反复出现请反馈');
+}
+
 // ---------- 主逻辑 ----------
 (function main() {
   const hit = MAP.find((m) => m.domains.some((d) => LOWURL.indexOf(d.toLowerCase()) !== -1));
   if (!hit) return $done({});
   const value = pickValue(hit);
-  if (!value) return $done({});
+  if (!value) {
+    console.log('[QLCapture] 命中 ' + hit.label + ' 但未提取到凭证 url=' + URL_S.slice(0, 120));
+    throttleNotify(hit, '该请求未携带/未解析出凭证，多半是未登录');
+    return $done({});
+  }
 
   const storeKey = 'QLCK_' + hit.env;
   const old = $persistentStore.read(storeKey) || '';

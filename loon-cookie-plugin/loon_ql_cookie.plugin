@@ -19,7 +19,7 @@ http-response https:\/\/uaa2c\.chery\.cn script-path=https://raw.githubuserconte
 
 # —— 网页类 ——
 http-request https:\/\/bbs\.360\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=360社区, enabled=true
-http-request https:\/\/(www\.)?smzdm\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=什么值得买, enabled=true
+http-request https:\/\/([a-z0-9-]+\.)?smzdm\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=什么值得买, enabled=true
 http-request https:\/\/www\.v2ex\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=V2EX, enabled=true
 http-request https:\/\/www\.fnnas\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=飞牛社区, enabled=true
 http-request https:\/\/www\.right\.com\.cn\/forum script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=恩山论坛, enabled=true
@@ -30,4 +30,4 @@ http-request https:\/\/www\.iqiyi\.com script-path=https://raw.githubusercontent
 cron "30 9 * * *" script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_sync.js, tag=青龙Cookie兜底同步, enabled=true
 
 [MitM]
-hostname = caiyun.feinno.com, eapp.eastobacco.com, app.beijing-hyundai.com.cn, drive-m.quark.cn, app.dewu.com, api.58moto.com, app.nio.com, www.nio.cn, uaa2c.chery.cn, bbs.360.cn, www.smzdm.com, www.v2ex.com, www.fnnas.com, www.right.com.cn, note.youdao.com, www.iqiyi.com
+hostname = caiyun.feinno.com, eapp.eastobacco.com, app.beijing-hyundai.com.cn, drive-m.quark.cn, app.dewu.com, api.58moto.com, app.nio.com, www.nio.cn, uaa2c.chery.cn, bbs.360.cn, *.smzdm.com, www.v2ex.com, www.fnnas.com, www.right.com.cn, note.youdao.com, www.iqiyi.com
