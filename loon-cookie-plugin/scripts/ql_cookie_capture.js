@@ -1,0 +1,156 @@
+/**
+ * Loon 抓包捕获脚本 —— ql_cookie_capture.js
+ * 功能：按域名匹配请求，提取 Cookie/Token，存 Loon 持久化，
+ *      并（若已配置 ql_url/ql_token）立即推送到青龙环境变量。
+ *
+ * 存储 key：QLCK_<变量名>，值格式：多账号用 @@ 分隔（同步时转成青龙侧分隔符）
+ * 配置读取：$persistentStore.read("QL_QLURL") / $persistentStore.read("QL_QLTOKEN")
+ *          由「Loon 插件参数」写入（插件 [General] 段经 argument 传入，见插件底部说明）
+ */
+
+const MAP = [
+  { host: 'authTokenRefresh.do',           domains: ['caiyun.feinno.com', '139cm.com'],        label: '移动云盘',   env: 'ydyp_ck',       sep: '&',  type: 'header', field: 'Authorization', strip: '' },
+  { host: 'eapp.eastobacco.com',           domains: ['eapp.eastobacco.com'],                   label: '东方烟草报', env: 'dfycToken',     sep: '&',  type: 'bodyparam', field: 'token', strip: '' },
+  { host: 'app.beijing-hyundai.com.cn',    domains: ['app.beijing-hyundai.com.cn'],            label: '北京现代',   env: 'BJXD',          sep: ',',  type: 'authheader', field: '', strip: '' },
+  { host: 'drive-m.quark.cn/1/clouddrive/act/growth/reward', domains: ['drive-m.quark.cn'],    label: '夸克网盘',   env: 'COOKIE_QUARK',  sep: '\n', type: 'fullurl', field: '', strip: '' },
+  { host: 'app.dewu.com/api',              domains: ['app.dewu.com'],                          label: '得物',       env: 'dwck',          sep: '&',  type: 'header', field: 'x-auth-token', strip: 'Bearer ' },
+  { host: 'api.58moto.com',                domains: ['api.58moto.com'],                        label: '摩托范',     env: 'mtf',           sep: '&',  type: 'moto',   field: '', strip: '' },
+  { host: 'app.nio.com',                   domains: ['app.nio.com', 'www.nio.cn'],             label: '蔚来',       env: 'weilai',        sep: '\n', type: 'header', field: 'authorization', strip: 'Bearer ' },
+  { host: 'uaa2c.chery.cn',                domains: ['uaa2c.chery.cn'],                        label: '奇瑞汽车',   env: 'chery',         sep: '&',  type: 'respjson', field: 'access_token', strip: '' },
+  { host: 'bbs.360.cn',                    domains: ['bbs.360.cn'],                            label: '360社区',    env: 'BBS360_COOKIE', sep: '&',  type: 'header', field: 'Cookie', strip: '' },
+  { host: 'smzdm.com',                     domains: ['www.smzdm.com', 'smzdm.com'],            label: '什么值得买', env: 'SMZDM_COOKIE',  sep: '&',  type: 'cookie_with', need: 'user', field: 'Cookie', strip: '' },
+  { host: 'www.v2ex.com',                  domains: ['www.v2ex.com'],                          label: 'V2EX',       env: 'V2EX_COOKIE',   sep: '&',  type: 'cookie_with', need: 'A2', field: 'Cookie', strip: '' },
+  { host: 'www.fnnas.com',                 domains: ['www.fnnas.com'],                         label: '飞牛社区',   env: 'FAMMI_COOKIE',  sep: '&',  type: 'cookie_with', need: 'bbs_sid', field: 'Cookie', strip: '' },
+  { host: 'www.right.com.cn/forum',        domains: ['www.right.com.cn'],                      label: '恩山论坛',   env: 'ENSHAN_COOKIE', sep: '&',  type: 'header', field: 'Cookie', strip: '' },
+  { host: 'note.youdao.com',               domains: ['note.youdao.com'],                       label: '有道云笔记', env: 'YOUDAO_COOKIE', sep: '&',  type: 'cookie_with', need: 'YNOTE_SESS', field: 'Cookie', strip: '' },
+  { host: 'www.iqiyi.com',                 domains: ['www.iqiyi.com'],                         label: '爱奇艺',     env: 'IQIYI_COOKIE',  sep: '&',  type: 'header', field: 'Cookie', strip: '' },
+];
+
+const URL_S = typeof $request !== 'undefined' ? $request.url : '';
+const HDRS = typeof $request !== 'undefined' ? $request.headers || {} : {};
+const BODY = typeof $request !== 'undefined' ? ($request.body || '') : '';
+const RESP_BODY = (typeof $response !== 'undefined' && $response && $response.body) ? $response.body : '';
+const LOWURL = URL_S.toLowerCase();
+
+function lowerKeys(o) { const r = {}; for (const k in o) r[k.toLowerCase()] = o[k]; return r; }
+
+function pickValue(item) {
+  const h = lowerKeys(HDRS);
+  switch (item.type) {
+    case 'header':
+    case 'cookie_with': {
+      let v = h[item.field.toLowerCase()] || '';
+      if (!v) return null;
+      if (item.type === 'cookie_with' && v.indexOf(item.need) === -1) return null; // 未登录态的匿名 Cookie 不收
+      if (item.strip && v.startsWith(item.strip)) v = v.slice(item.strip.length);
+      return v.trim();
+    }
+    case 'authheader': {
+      let v = h['authorization'] || h['token'] || '';
+      if (!v) return null;
+      if (v.startsWith('Bearer ')) v = v.slice(7);
+      return v.trim();
+    }
+    case 'bodyparam': {
+      if (!BODY) return null;
+      const m = BODY.match(new RegExp('[&?^]' + item.field + '=([^&\\s]+)'));
+      return m ? decodeURIComponent(m[1]) : null;
+    }
+    case 'fullurl':
+      return (LOWURL.indexOf(item.host) !== -1 && /[?&]kps=/.test(LOWURL) && /[?&]sign=/.test(LOWURL)) ? URL_S : null;
+    case 'respjson': {
+      if (!RESP_BODY) return null;
+      try {
+        const j = JSON.parse(RESP_BODY);
+        const v = (j.data && typeof j.data === 'object') ? (j.data[item.field] || j[item.field]) : j[item.field];
+        return v ? String(v) : null;
+      } catch (e) { return null; }
+    }
+    case 'moto': {
+      const m1 = (URL_S + '&' + BODY).match(/[?&]token=([^&\s"]+)/);
+      const m2 = (URL_S + '&' + BODY).match(/[?&]uid=([^&\s"]+)/);
+      return (m1 && m2) ? m1[1] + '#' + m2[1] : (h['token'] ? h['token'] + '#' + (h['uid'] || '') : null);
+    }
+    default: return null;
+  }
+}
+
+function getCfg() {
+  // 插件 [General] 参数经 argument 传入（ Loon 3 支持 plugin 脚本读取 argument）
+  let arg = {};
+  try { if (typeof $argument === 'string' && $argument) arg = JSON.parse($argument); } catch (e) {}
+  return {
+    url: (arg.ql_url || $persistentStore.read('QL_QLURL') || '').replace(/\/+$/, ''),
+    token: arg.ql_token || $persistentStore.read('QL_QLTOKEN') || '',
+  };
+}
+
+// ---------- 青龙 OpenAPI ----------
+function qlRequest(cfg, path, method, body, cb) {
+  const opt = { url: cfg.url + path, headers: { 'Authorization': 'Bearer ' + cfg.token, 'Content-Type': 'application/json' }, timeout: 10000 };
+  if (body) { opt.body = JSON.stringify(body); }
+  $httpClient[method](opt, (err, resp, data) => cb(err, resp, data));
+}
+
+// client_id:client_secret 或直接 token
+function resolveToken(cfg, cb) {
+  if (cfg.token.indexOf(':') === -1) return cb(cfg.token);
+  const [id, sec] = cfg.token.split(':');
+  $httpClient.get({ url: cfg.url + '/open/auth/token?client_id=' + encodeURIComponent(id) + '&client_secret=' + encodeURIComponent(sec), timeout: 10000 },
+    (err, resp, data) => {
+      if (err || resp.status !== 200) return cb(null);
+      try { cb(JSON.parse(data).data.token); } catch (e) { cb(null); }
+    });
+}
+
+function pushToQinglong(item, value, note, cb) {
+  const cfg = getCfg();
+  if (!cfg.url || !cfg.token) return cb('未配置 ql_url/ql_token，仅存本地');
+  resolveToken(cfg, (tk) => {
+    if (!tk) return cb('获取青龙 token 失败（检查凭证）');
+    cfg.token = tk;
+    qlRequest(cfg, '/open/envs?searchValue=' + item.env, 'get', null, (e1, r1, d1) => {
+      let list = [];
+      try { list = JSON.parse(d1).data || []; } catch (ex) {}
+      const target = list.find((x) => x.name === item.env);
+      if (!target) {
+        qlRequest(cfg, '/open/envs', 'post', [{ name: item.env, value, remarks: 'Loon抓包' }], (e2, r2, d2) => {
+          cb(e2 ? '创建变量失败' : null);
+        });
+      } else {
+        const parts = target.value.split(item.sep).filter((s) => s && s !== value);
+        parts.push(value);
+        qlRequest(cfg, '/open/envs', 'put', { id: target.id, name: item.env, value: parts.join(item.sep), remarks: target.remarks || 'Loon抓包' }, (e3) => cb(e3 ? '更新变量失败' : null));
+      }
+    });
+  });
+}
+
+// ---------- 主逻辑 ----------
+(function main() {
+  const hit = MAP.find((m) => m.domains.some((d) => LOWURL.indexOf(d.toLowerCase()) !== -1));
+  if (!hit) return $done({});
+  const value = pickValue(hit);
+  if (!value) return $done({});
+
+  const storeKey = 'QLCK_' + hit.env;
+  const old = $persistentStore.read(storeKey) || '';
+  let accounts = old ? old.split('@@') : [];
+  let isNew = !accounts.includes(value);
+  if (isNew) accounts.push(value);
+  $persistentStore.write(accounts.join('@@'), storeKey);
+
+  const idx = accounts.indexOf(value) + 1;
+  const brief = value.length > 24 ? value.slice(0, 24) + '…(' + value.length + '字符)' : value;
+  const msg = hit.label + ' 已捕获（账号#' + idx + '）：\n' + brief;
+
+  // 已配置青龙则直接推送；失败不阻断，本地已存
+  pushToQinglong(hit, accounts.join(hit.sep), '', (err) => {
+    if (err) {
+      $notification.post('🟡 ' + hit.label + ' Cookie 已存本地', '青龙推送失败：' + err, msg);
+    } else {
+      $notification.post('✅ ' + hit.label + ' 已同步青龙', '变量 ' + hit.env + '（账号#' + idx + '）', msg);
+    }
+    $done({});
+  });
+})();

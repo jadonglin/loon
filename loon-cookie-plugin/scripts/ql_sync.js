@@ -1,0 +1,103 @@
+/**
+ * Loon 定时任务脚本 —— ql_sync.js
+ * 功能：读取本地持久化的所有 QLCK_* Cookie，批量推送到青龙对应环境变量。
+ * 供「青龙Cookie同步」cron（每天 09:30）与插件面板手动触发使用。
+ */
+
+function getCfg() {
+  let arg = {};
+  try { if (typeof $argument === 'string' && $argument) arg = JSON.parse($argument); } catch (e) {}
+  return {
+    url: (arg.ql_url || $persistentStore.read('QL_QLURL') || '').replace(/\/+$/, ''),
+    token: arg.ql_token || $persistentStore.read('QL_QLTOKEN') || '',
+  };
+}
+
+function qlRequest(cfg, path, method, body, cb) {
+  const opt = { url: cfg.url + path, headers: { 'Authorization': 'Bearer ' + cfg.token, 'Content-Type': 'application/json' }, timeout: 10000 };
+  if (body) opt.body = JSON.stringify(body);
+  $httpClient[method](opt, (err, resp, data) => cb(err, resp, data));
+}
+
+function resolveToken(cfg, cb) {
+  if (cfg.token.indexOf(':') === -1) return cb(cfg.token);
+  const [id, sec] = cfg.token.split(':');
+  $httpClient.get({ url: cfg.url + '/open/auth/token?client_id=' + encodeURIComponent(id) + '&client_secret=' + encodeURIComponent(sec), timeout: 10000 },
+    (err, resp, data) => {
+      if (err || resp.status !== 200) return cb(null);
+      try { cb(JSON.parse(data).data.token); } catch (e) { cb(null); }
+    });
+}
+
+// 各变量的多账号分隔符（与抓包脚本 MAP 保持一致）
+const SEP = {
+  'ydyp_ck': '&', 'dfycToken': '&', 'BJXD': ',', 'COOKIE_QUARK': '\n', 'dwck': '&',
+  'mtf': '&', 'weilai': '\n', 'BBS360_COOKIE': '&', 'SMZDM_COOKIE': '&', 'V2EX_COOKIE': '&',
+  'FAMMI_COOKIE': '&', 'ENSHAN_COOKIE': '&', 'YOUDAO_COOKIE': '&', 'IQIYI_COOKIE': '&',
+};
+
+function upsertEnv(cfg, name, value, results, done) {
+  qlRequest(cfg, '/open/envs?searchValue=' + name, 'get', null, (e1, r1, d1) => {
+    if (e1) { results.push('❌ ' + name + ' 查询失败'); return done(); }
+    let list = [];
+    try { list = JSON.parse(d1).data || []; } catch (ex) {}
+    const target = list.find((x) => x.name === name);
+    const sep = SEP[name] || '&';
+    if (!target) {
+      qlRequest(cfg, '/open/envs', 'post', [{ name, value, remarks: 'Loon抓包' }], (e2) => {
+        results.push(e2 ? '❌ ' + name + ' 创建失败' : '✅ ' + name + ' 新建（' + value.split(sep).length + ' 账号）');
+        done();
+      });
+    } else if (target.value === value) {
+      results.push('⏭ ' + name + ' 无变化');
+      done();
+    } else {
+      // 合并：青龙已有的 + 本地新捕获（按行/分隔符去重合并）
+      const merged = [];
+      target.value.split(sep).concat(value.split(sep)).forEach((s) => {
+        const t = s.trim();
+        if (t && !merged.includes(t)) merged.push(t);
+      });
+      qlRequest(cfg, '/open/envs', 'put', { id: target.id, name, value: merged.join(sep), remarks: target.remarks || 'Loon抓包' }, (e3) => {
+        results.push(e3 ? '❌ ' + name + ' 更新失败' : '✅ ' + name + ' 更新（' + merged.length + ' 账号）');
+        done();
+      });
+    }
+  });
+}
+
+(function main() {
+  const cfg = getCfg();
+  if (!cfg.url || !cfg.token) {
+    $notification.post('🟡 青龙同步跳过', '未配置 ql_url / ql_token', '请在插件配置里填写');
+    return $done({});
+  }
+  // 收集所有 QLCK_ 前缀 key（Loon 没有枚举 API，靠已知变量名清单）
+  const NAMES = Object.keys(SEP);
+  const pending = [];
+  NAMES.forEach((n) => {
+    const v = $persistentStore.read('QLCK_' + n);
+    if (v) pending.push({ name: n, value: v });
+  });
+  if (!pending.length) {
+    $notification.post('🟡 青龙同步', '本地无已捕获 Cookie', '先打开对应 App 登录一次');
+    return $done({});
+  }
+  resolveToken(cfg, (tk) => {
+    if (!tk) {
+      $notification.post('❌ 青龙同步失败', '获取 token 失败', '检查 ql_token / client_id:client_secret');
+      return $done({});
+    }
+    cfg.token = tk;
+    const results = [];
+    let i = 0;
+    (function next() {
+      if (i >= pending.length) {
+        $notification.post('✅ 青龙同步完成', pending.length + ' 个变量处理完毕', results.join('\n'));
+        return $done({});
+      }
+      const cur = pending[i++];
+      upsertEnv(cfg, cur.name, cur.value, results, next);
+    })();
+  });
+})();
