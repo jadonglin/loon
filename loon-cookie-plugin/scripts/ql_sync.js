@@ -5,11 +5,10 @@
  */
 
 function getCfg() {
-  let arg = {};
-  try { if (typeof $argument === 'string' && $argument) arg = JSON.parse($argument); } catch (e) {}
+  // Loon 插件参数（#!input 声明）以参数名为 key 写入持久化，读同名 key；兼容旧 QL_QLURL/QL_QLTOKEN
   return {
-    url: (arg.ql_url || $persistentStore.read('QL_QLURL') || '').replace(/\/+$/, ''),
-    token: arg.ql_token || $persistentStore.read('QL_QLTOKEN') || '',
+    url: ($persistentStore.read('ql_url') || $persistentStore.read('QL_QLURL') || '').replace(/\/+$/, ''),
+    token: $persistentStore.read('ql_token') || $persistentStore.read('QL_QLTOKEN') || '',
   };
 }
 

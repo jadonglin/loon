@@ -32,9 +32,10 @@
 ## 三、安装步骤
 
 1. **Loon → 配置 → 插件 → 安装插件**，粘贴 `loon_ql_cookie.plugin` 全文（或填你的 GitHub raw 链接）。
-2. 首次安装后 Loon 会弹出插件的两个配置项，按需填写：
+2. **填写参数（关键步骤）**：安装完成后，在插件列表里**点击插件名称**进入插件详情页 →「**参数**」区域会显示 `ql_url`、`ql_token` 两项 → 点击填写：
    - `ql_url`：青龙地址，如 `http://192.168.2.10:5700`（**不要带末尾斜杠**）
-   - `ql_token`：青龙 OpenAPI 的 token。获取方法：青龙面板 → 系统设置 → 应用凭证 → 新建应用，权限勾选「环境变量」，把生成的 `client_id` 和 `client_secret` 用 `client_id:client_secret` 格式拼接（或直接用 token 接口换出的 token 值）
+   - `ql_token`：青龙 OpenAPI 凭证。青龙面板 → 系统设置 → 应用凭证 → 新建应用，权限勾选「环境变量」，把 `client_id:client_secret` 拼接填入（脚本会自动换 token，无需手动换）
+   - **找不到参数入口？** 参数不在插件列表页，要点进插件**详情页**才显示。若仍看不到「参数」区域，先删除旧版插件再重新安装一次（本次更新把参数声明从无效的 `[Argument]` 段改成了 Loon 标准的 `#!input` 头部声明，旧版本不会生成参数 UI）。
 3. **Loon → 配置 → MitM**：确认已安装并信任 Loon CA 证书，且「SSL解密主机名」包含插件里的 `hostname` 列表（插件安装时会自动追加）。iOS 15+ 需在 设置 → 通用 → 关于本机 → 证书信任设置 里手动开启对 Loon CA 的完全信任。
 4. 重启 Loon（或重载配置）。
 
@@ -44,14 +45,14 @@
 2. 打开对应 App / 网页，登录（或刷新一下「我的」页面）。
 3. Loon 弹通知：「✅ 已捕获 北京现代 token（第 N 次）」。Cookie 存在 Loon 持久化里，**重复登录会自动更新**，多账号自动按捕获顺序编号追加。
 4. 推送到青龙，两种方式任选：
-   - **手动**：Loon → 配置 → 插件 → 「青龙Cookie同步」点开关旁的 ⚙️ → 「立即同步到青龙」。
+   - **手动**：Loon → 配置 → 脚本，找到「青龙Cookie兜底同步」→ 点击立即运行（▶）。
    - **自动**：插件自带 cron（默认每天 09:30），到点自动把 Loon 里存的所有 Cookie 合并写入青龙对应环境变量（已存在的变量是**追加**多账号，不是覆盖）。
 
 ## 五、GitHub 仓库结构（建议）
 
 ```
 loon/loon-cookie-plugin/
-├── loon_ql_cookie.plugin          # 主插件（http-request/response 重写 + cron + Argument 配置面板）
+├── loon_ql_cookie.plugin          # 主插件（http-request/response 重写 + cron + #!input 参数声明）
 ├── scripts/
 │   ├── ql_cookie_capture.js       # 抓包脚本：域名匹配 → 提取 → 存持久化 → 即时推青龙
 │   └── ql_sync.js                 # 定时兜底同步：全量读持久化 → 批量 upsert 青龙环境变量
@@ -83,4 +84,4 @@ git add loon-cookie-plugin && git commit -m "update loon-cookie-plugin" && git p
 - **弹窗没出现？** 检查 MitM 是否对该域名生效（Loon → 调试 → 请求历史，看目标域名是否显示解密图标）；App 有 SSL Pinning 时 Loon 抓不到（同 Stream 的限制）。
 - **推送到青龙失败 401？** token 过期或格式不对。推荐直接填 `client_id:client_secret`，脚本会自动先换 token 再调用。
 - **同一个 App 想抓两个号？** 退出当前账号 → 登录第二个号 → 再刷新一次页面。两次捕获会以 `&` 拼接进同一个变量。
-- **想重新抓？** Loon → 配置 → 插件 → ⚙️ → 「清空全部已捕获 Cookie」，然后重新登录一次。
+- **想重新抓？** 直接重新登录一次即可，同账号会自动覆盖更新（不会重复追加）。若要清空本地已捕获数据：Loon → 数据 → 找到 `QLCK_` 开头的 key 删除。

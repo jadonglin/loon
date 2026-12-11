@@ -4,8 +4,8 @@
  *      并（若已配置 ql_url/ql_token）立即推送到青龙环境变量。
  *
  * 存储 key：QLCK_<变量名>，值格式：多账号用 @@ 分隔（同步时转成青龙侧分隔符）
- * 配置读取：$persistentStore.read("QL_QLURL") / $persistentStore.read("QL_QLTOKEN")
- *          由「Loon 插件参数」写入（插件 [General] 段经 argument 传入，见插件底部说明）
+ * 配置读取：$persistentStore.read("ql_url") / $persistentStore.read("ql_token")
+ *          由插件头部 #!input 声明的参数写入（Loon 标准机制：参数名即持久化 key）
  */
 
 const MAP = [
@@ -76,12 +76,11 @@ function pickValue(item) {
 }
 
 function getCfg() {
-  // 插件 [General] 参数经 argument 传入（ Loon 3 支持 plugin 脚本读取 argument）
-  let arg = {};
-  try { if (typeof $argument === 'string' && $argument) arg = JSON.parse($argument); } catch (e) {}
+  // Loon 插件参数（#!input 声明）直接以参数名为 key 写入持久化，直接读同名 key
+  // 兼容旧版 QL_QLURL/QL_QLTOKEN
   return {
-    url: (arg.ql_url || $persistentStore.read('QL_QLURL') || '').replace(/\/+$/, ''),
-    token: arg.ql_token || $persistentStore.read('QL_QLTOKEN') || '',
+    url: ($persistentStore.read('ql_url') || $persistentStore.read('QL_QLURL') || '').replace(/\/+$/, ''),
+    token: $persistentStore.read('ql_token') || $persistentStore.read('QL_QLTOKEN') || '',
   };
 }
 

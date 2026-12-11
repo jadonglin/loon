@@ -1,10 +1,9 @@
-#! Loon 插件：自动抓 Cookie/Token 并推送青龙面板
-# 用法：安装后填好 [Argument] 里的 ql_url / ql_token，打开 App 登录即可自动抓取并推送。
-# 仓库：https://github.com/jadonglin/loon/tree/master/loon-cookie-plugin
-
-[Argument]
-ql_url = http://192.168.2.10:5700, label=青龙地址, remark=如 http://192.168.2.10:5700，不带末尾斜杠
-ql_token = , label=青龙凭证, remark=client_id:client_secret 或 OpenAPI token
+#!name = 青龙Cookie自动抓取
+#!desc = 抓取15个App/网站的Cookie并自动推送青龙面板。安装后点击本插件 → 参数，填入 ql_url（青龙地址）与 ql_token（client_id:client_secret）
+#!author = jadonglin
+#!homepage = https://github.com/jadonglin/loon/tree/master/loon-cookie-plugin
+#!input = ql_url
+#!input = ql_token
 
 [Script]
 # —— App 类 ——
