@@ -50,7 +50,7 @@
 ## 五、GitHub 仓库结构（建议）
 
 ```
-loon-ql-cookie/
+loon/loon-cookie-plugin/
 ├── loon_ql_cookie.plugin          # 主插件（http-request/response 重写 + cron + Argument 配置面板）
 ├── scripts/
 │   ├── ql_cookie_capture.js       # 抓包脚本：域名匹配 → 提取 → 存持久化 → 即时推青龙
@@ -59,19 +59,18 @@ loon-ql-cookie/
 └── LICENSE
 ```
 
-发布方法（本机已有 git 时）：
+发布方法（本仓库已在 https://github.com/jadonglin/loon/tree/master/loon-cookie-plugin ）：
 
 ```bash
-cd E:/workbuddy/work/loon-cookie-plugin
-git init && git add . && git commit -m "init: loon cookie capture to qinglong"
-gh repo create loon-ql-cookie --public --source=. --push
-# 或手动：GitHub 建仓库后 git remote add origin <url> && git push -u origin main
+# 更新插件后重新发布：
+cd E:/github/jadonglin/loon
+git add loon-cookie-plugin && git commit -m "update loon-cookie-plugin" && git push origin master
 ```
 
-插件内脚本地址已全部指向 `jadonglin`，推送后即可安装。
+插件内脚本地址已全部指向 `jadonglin/loon` 仓库 master 分支，推送后即可安装。
 
 发布后，插件安装链接用 raw 地址：
-`https://raw.githubusercontent.com/jadonglin/loon-ql-cookie/main/loon_ql_cookie.plugin`
+`https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/loon_ql_cookie.plugin`
 
 ## 六、安全提醒
 
