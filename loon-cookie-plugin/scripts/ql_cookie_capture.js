@@ -24,9 +24,9 @@ const MAP = [
   { host: 'www.right.com.cn/forum',        domains: ['www.right.com.cn'],                      label: '恩山论坛',   env: 'ENSHAN_COOKIE', sep: '&',  type: 'header', field: 'Cookie', strip: '' },
   { host: 'note.youdao.com',               domains: ['note.youdao.com'],                       label: '有道云笔记', env: 'YOUDAO_COOKIE', sep: '&',  type: 'cookie_with', need: 'YNOTE_SESS', field: 'Cookie', strip: '' },
   { host: 'www.iqiyi.com',                 domains: ['www.iqiyi.com'],                         label: '爱奇艺',     env: 'IQIYI_COOKIE',  sep: '&',  type: 'header', field: 'Cookie', strip: '' },
-  { host: 'cn-cbu-gateway.ninebot.com',    domains: ['cn-cbu-gateway.ninebot.com'],            label: '九号出行',   env: 'NINEBOT',       sep: '\n', type: 'ninebot', field: '', strip: '' },
-  { host: 'game.xiaojukeji.com',           domains: ['game.xiaojukeji.com'],                   label: '滴滴',       env: 'ddgyToken',     sep: '\n', type: 'didi',   field: '', strip: '' },
-  { host: 'meituan.com',                   domains: ['meituan.com', 'meituan.cn'],             label: '美团',       env: 'meituanCookie', sep: '\n', type: 'meituan', field: '', strip: '' },
+  { host: 'cn-cbu-gateway.ninebot.com',    domains: ['cn-cbu-gateway.ninebot.com'],            label: '九号出行',   env: 'NINEBOT',       sep: '\n', type: 'ninebot', field: '', strip: '', ident: '##([A-Za-z0-9_-]+)$' },
+  { host: 'game.xiaojukeji.com',           domains: ['game.xiaojukeji.com'],                   label: '滴滴',       env: 'ddgyToken',     sep: '\n', type: 'didi',   field: '', strip: '', rotKey: '^[^&]{12}' },
+  { host: 'meituan.com',                   domains: ['meituan.com', 'meituan.cn'],             label: '美团',       env: 'meituanCookie', sep: '\n', type: 'meituan', field: '', strip: '', rotKey: '^.{0,8}' },
   { host: 'wx.10086.cn',                   domains: ['wx.10086.cn'],                           label: '中国移动',   env: 'chinaMobile',   sep: '&',  type: 'cookie_value', need: 'QWHD_SESSION_TOKEN', field: 'Cookie', strip: '' },
   { host: '10010.com',                     domains: ['10010.com', 'wo.cn'],                    label: '中国联通',   env: 'chinaUnicom',   sep: '&',  type: 'header', field: 'Cookie', strip: '' },
   { host: 'sf-express.com',                domains: ['sf-express.com'],                        label: '顺丰速运',   env: 'sfsyUrl',       sep: '&',  type: 'header', field: 'Cookie', strip: '' },
@@ -39,6 +39,8 @@ const MAP = [
   { host: 'api.hellobike.com',             domains: ['api.hellobike.com', 'app.hellobike.com'], label: '哈啰',       env: 'HELLOBIKE_CK',  sep: '&',  type: 'hellobike', field: '', strip: '', silent: true },
   { host: 'www.codebuddy.cn',              domains: ['codebuddy.cn'],                          label: 'WorkBuddy',  env: 'WORKBUDDY_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
   { host: 'kuaishou.com',                  domains: ['api.kuaishou.com', 'www.kuaishou.com', 'nebula.kuaishou.com'], label: '快手极速版', env: 'kuaishouCookie', sep: '&', type: 'cookie_with', need: 'kuaishou.server.web', field: 'Cookie', strip: '', silent: true },
+  { host: 'api.m.jd.com',                  domains: ['api.m.jd.com', 'me-api.jd.com', 'wq.jd.com', 'home.mi.jd.com'], label: '京东',       env: 'jd_wskey',      sep: '\n', type: 'jdwskey', field: '', strip: '', silent: true },
+  { host: 'applecare.pinduoduo.com',       domains: ['applecare.pinduoduo.com', 'mobile.yangkeduo.com', 'shop.pinduoduo.com', 'jinbao.pinduoduo.com'], label: '多多果园', env: 'pdd_apple', sep: '\n', type: 'pdd', field: '', strip: '', silent: true },
   // —— ZaiZaiCat token.json 文件型节点（环境变量 ZZ_* 前缀，由青龙转换器落地到 config/token.json）——
   { host: 'ypmedia.cn',                    domains: ['app.ypmedia.cn', 'mall-api.shmedia.tech'], label: '上海杨浦', env: 'ZZ_SHYP_TOKEN', sep: '\n', type: 'header', field: 'token', strip: '', silent: true },
   { host: 'bbs.kanxue.com',                domains: ['bbs.kanxue.com', 'kanxue.com'],          label: '看雪论坛',   env: 'ZZ_KANXUE_CK',  sep: '\n', type: 'cookie_with', need: 'vx', field: 'Cookie', strip: '', silent: true },
@@ -202,6 +204,24 @@ function pickValue(item) {
       const m = v.match(/(?:^|;\s*)sessionid=([^;\s]+)/);
       return m && m[1].length > 10 ? m[1] : null;
     }
+    case 'jdwskey': {
+      // 京东：Cookie 里的 pt_key + pt_pin -> 存 pt_pin@@pt_key（青龙 jd_wskey 脚本格式），身份键取 pt_pin
+      const v = h['cookie'] || '';
+      if (!v) return null;
+      const km = v.match(/(?:^|;\s*)pt_key=([^;\s]+)/);
+      const pm = v.match(/(?:^|;\s*)pt_pin=([^;\s]+)/);
+      if (!km || !km[1] || km[1] === 'AppOpenID' || km[1].length < 20) return null;
+      const pin = pm ? decodeURIComponent(pm[1]) : 'unknown';
+      return pin + '@@' + km[1];
+    }
+    case 'pdd': {
+      // 多多果园：Cookie 里的 PDDAccessToken，身份键取 PDDAccessToken 本身
+      const v = h['cookie'] || '';
+      if (!v) return null;
+      const am = v.match(/(?:^|;\s*)PDDAccessToken=([^;\s]+)/);
+      if (!am || am[1].length < 16) return null;
+      return am[1];
+    }
     case 'itsk': {
       // iTSK：请求头 token/authorization（登录后 API 请求），转换器只记录 token，账密仍需手动维护
       const t = (h['token'] || h['authorization'] || '').replace(/^Bearer\s+/i, '').trim();
@@ -288,11 +308,26 @@ function throttleNotify(item, reason) {
 // ---------- 值规范化：消除同一账号不同请求间的无关抖动 ----------
 // 目标：同一账号的值应当稳定可比（哈啰 city/ad 随定位变、部分 App token 带时间戳后缀）
 function normalizeValue(item, v) {
-  if (item.type === 'hellobike') {
-    // 哈啰：只取 token 段做身份比对（city/ad 不参与判重）
-    return v.split('#')[0];
-  }
-  return v;
+  if (item.type === 'hellobike') return v.split('#')[0];      // 哈啰：token 段判重（city/ad 不参与）
+  if (item.type === 'jdwskey')  return v.split('@@')[0];      // 京东：pt_pin 判重
+  if (item.type === 'pdd')      return v;                     // 多多：PDDAccessToken 本身即身份
+  if (item.ident) return identKey(item, v);                   // 配置 ident 正则取稳定段判重（九号 deviceId、京东 pt_pin）
+  return v;                                                   // 默认整段值即身份（轮换型 token 完整值比对，known 恒 false，靠 rotation 覆盖）
+}
+
+// 稳定身份提取（known 判重用）：有捕获组取组1，否则取整个匹配
+function identKey(item, v) {
+  const m = v.match(new RegExp(item.ident));
+  if (!m) return v;
+  return m[1] !== undefined ? m[1] : m[0];
+}
+
+// 轮换键提取（rotation 判定用）：有捕获组取组1，否则取整个匹配；未配置返回原值
+function rotKey(item, v) {
+  if (!item.rotKey) return v;
+  const m = v.match(new RegExp(item.rotKey));
+  if (!m) return v;
+  return m[1] !== undefined ? m[1] : m[0];
 }
 
 // ---------- 主逻辑 ----------
@@ -317,7 +352,12 @@ function normalizeValue(item, v) {
   // 轮换判定：同一 App 在 10 分钟内又出现新身份→ 大概率是同一账号的 token 轮换
   // （美团 Ag token 等每次请求都变，若逐条追加会把一个账号拆成几十个）
   const lastNewT = parseInt($persistentStore.read('QLLAST_' + hit.env) || '0', 10);
-  const rotation = !known && oldParts.length > 0 && (now - lastNewT < 10 * 60 * 1000);
+  // 轮换窗口：默认10分钟，可按 App 配 rotWin（毫秒）。窗口内出现新身份时：
+  //   - 与最后一条「核心段」相同 -> 同一账号 token 轮换，替换最后一条（先识别错的情况：正确凭证来了会覆盖错误的那条）
+  //   - 核心段不同 -> 真正的多账号（哪怕两账号间隔<10分钟也能共存）
+  const ROT_WIN = hit.rotWin || 10 * 60 * 1000;
+  const rotation = !known && oldParts.length > 0 && (now - lastNewT < ROT_WIN)
+    && rotKey(hit, value) === rotKey(hit, oldParts[oldParts.length - 1]);
 
   if (known) {
     // 已知账号的重复请求：完全静默
