@@ -35,6 +35,7 @@ const SEP = {
   'FAMMI_COOKIE': '&', 'ENSHAN_COOKIE': '&', 'YOUDAO_COOKIE': '&', 'IQIYI_COOKIE': '&',
   'NINEBOT': '\n', 'NINEBOT_AUTHORIZATION': '\n', 'NINEBOT_DEVICE_ID': '\n',
   'ddgyToken': '\n', 'meituanCookie': '\n',
+  'chinaMobile': '&', 'chinaUnicom': '&', 'sfsyUrl': '&', 'hdl': '&', 'huazhu': '&',
 };
 
 // 需要拆分的变量：本地合并格式 -> 青龙多个独立变量

@@ -27,6 +27,11 @@ const MAP = [
   { host: 'cn-cbu-gateway.ninebot.com',    domains: ['cn-cbu-gateway.ninebot.com'],            label: '九号出行',   env: 'NINEBOT',       sep: '\n', type: 'ninebot', field: '', strip: '' },
   { host: 'game.xiaojukeji.com',           domains: ['game.xiaojukeji.com'],                   label: '滴滴',       env: 'ddgyToken',     sep: '\n', type: 'didi',   field: '', strip: '' },
   { host: 'meituan.com',                   domains: ['meituan.com', 'meituan.cn'],             label: '美团',       env: 'meituanCookie', sep: '\n', type: 'meituan', field: '', strip: '' },
+  { host: 'wx.10086.cn',                   domains: ['wx.10086.cn'],                           label: '中国移动',   env: 'chinaMobile',   sep: '&',  type: 'cookie_value', need: 'QWHD_SESSION_TOKEN', field: 'Cookie', strip: '' },
+  { host: '10010.com',                     domains: ['10010.com', 'wo.cn'],                    label: '中国联通',   env: 'chinaUnicom',   sep: '&',  type: 'header', field: 'Cookie', strip: '' },
+  { host: 'sf-express.com',                domains: ['sf-express.com'],                        label: '顺丰速运',   env: 'sfsyUrl',       sep: '&',  type: 'header', field: 'Cookie', strip: '' },
+  { host: 'kiwa-tech.com',                 domains: ['superapp-public.kiwa-tech.com'],         label: '海底捞',     env: 'hdl',           sep: '&',  type: 'hdl',     field: '', strip: '' },
+  { host: 'huazhu.com',                    domains: ['huazhu.com'],                            label: '华住会',     env: 'huazhu',        sep: '&',  type: 'huazhu',  field: '', strip: '' },
 ];
 
 const URL_S = typeof $request !== 'undefined' ? $request.url : '';
@@ -96,6 +101,29 @@ function pickValue(item) {
       // 美团：*.meituan.com 请求头 token 字段（Ag 开头），对应 meituanCookie
       const t = h['token'] || '';
       return (/^Ag/.test(t) ? t : null);
+    }
+    case 'cookie_value': {
+      // 从 Cookie 头里取指定键的值（如中国移动 QWHD_SESSION_TOKEN）
+      const v = h['cookie'] || '';
+      if (!v) return null;
+      const m = v.match(new RegExp('(?:^|;\\s*)' + item.need + '=([^;\\s]+)'));
+      return m ? m[1] : null;
+    }
+    case 'hdl': {
+      // 海底捞 app 模式：kiwa-tech wechatLogin 请求参数里的 token -> 存 app#token
+      if (LOWURL.indexOf('/login/center/login/wechatLogin') === -1) return null;
+      const bm = (BODY || '').match(/"token"\s*:\s*"([^"]+)"/) || (BODY || '').match(/[?&]token=([^&\s"]+)/);
+      const hm = h['token'] || '';
+      const t = bm ? bm[1] : hm;
+      return t ? 'app#' + t : null;
+    }
+    case 'huazhu': {
+      // 华住会：抓业务域名的 token 头/Cookie，存成脚本可识别的 sId 形式（无 openid 时纯 token 也可识别）
+      const t = h['token'] || h['authorization'] || '';
+      const ck = h['cookie'] || '';
+      const sm = ck.match(/(?:^|;\s*)(?:sId|sid|token)=([^;\s]+)/);
+      const v = (t.replace(/^Bearer\s+/i, '') || sm ? (t.replace(/^Bearer\s+/i, '') || sm[1]) : '');
+      return v && v.length > 16 ? v : null;
     }
     default: return null;
   }
