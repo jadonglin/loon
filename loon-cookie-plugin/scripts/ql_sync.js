@@ -36,6 +36,7 @@ const SEP = {
   'NINEBOT': '\n', 'NINEBOT_AUTHORIZATION': '\n', 'NINEBOT_DEVICE_ID': '\n',
   'ddgyToken': '\n', 'meituanCookie': '\n',
   'chinaMobile': '&', 'chinaUnicom': '&', 'sfsyUrl': '&', 'hdl': '&', 'huazhu': '&',
+  'Keep': '\n', 'SHANGOU_CK': '\n', 'KG_CK': '&', 'MINISO_CK': '&', 'HELLOBIKE_CK': '&', 'WORKBUDDY_TOKEN': '\n',
 };
 
 // 需要拆分的变量：本地合并格式 -> 青龙多个独立变量

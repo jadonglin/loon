@@ -32,6 +32,12 @@ const MAP = [
   { host: 'sf-express.com',                domains: ['sf-express.com'],                        label: '顺丰速运',   env: 'sfsyUrl',       sep: '&',  type: 'header', field: 'Cookie', strip: '' },
   { host: 'kiwa-tech.com',                 domains: ['superapp-public.kiwa-tech.com'],         label: '海底捞',     env: 'hdl',           sep: '&',  type: 'hdl',     field: '', strip: '' },
   { host: 'huazhu.com',                    domains: ['huazhu.com'],                            label: '华住会',     env: 'huazhu',        sep: '&',  type: 'huazhu',  field: '', strip: '' },
+  { host: 'api.gotokeep.com',              domains: ['api.gotokeep.com'],                      label: 'Keep',       env: 'Keep',          sep: '\n', type: 'header', field: 'authorization', strip: '' },
+  { host: 'waimai-guide.ele.me',           domains: ['waimai-guide.ele.me'],                   label: '淘宝闪购',   env: 'SHANGOU_CK',    sep: '\n', type: 'cookie_with', need: 'unb', field: 'Cookie', strip: '', silent: true },
+  { host: 'gateway.kugou.com',             domains: ['gateway.kugou.com'],                     label: '酷狗概念版', env: 'KG_CK',         sep: '&',  type: 'kugou',   field: '', strip: '', silent: true },
+  { host: 'api-saas.miniso.com',           domains: ['api-saas.miniso.com', 'api.multibrands.miniso.com'], label: '名创优品', env: 'MINISO_CK', sep: '&', type: 'miniso', field: '', strip: '' },
+  { host: 'api.hellobike.com',             domains: ['api.hellobike.com'],                     label: '哈啰',       env: 'HELLOBIKE_CK',  sep: '&',  type: 'hellobike', field: '', strip: '', silent: true },
+  { host: 'www.codebuddy.cn',              domains: ['codebuddy.cn'],                          label: 'WorkBuddy',  env: 'WORKBUDDY_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
 ];
 
 const URL_S = typeof $request !== 'undefined' ? $request.url : '';
@@ -125,6 +131,48 @@ function pickValue(item) {
       const v = (t.replace(/^Bearer\s+/i, '') || sm ? (t.replace(/^Bearer\s+/i, '') || sm[1]) : '');
       return v && v.length > 16 ? v : null;
     }
+    case 'kugou': {
+      // 酷狗概念版：gateway.kugou.com 请求 URL 参数里的 userid/token/mid/dfid -> 存 备注#uid#token#mid#dfid
+      // 注意 URL 里的 token 带 h5 前缀、可能含 % 等转义，保持原样不 decode
+      const q = URL_S.split('?')[1] || '';
+      const get = (k) => { const m = q.match(new RegExp('(?:^|&)' + k + '=([^&]+)')); return m ? m[1] : ''; };
+      const uid = get('userid');
+      const token = get('token');
+      const mid = get('mid');
+      const dfid = get('dfid');
+      if (!uid || !token || !mid || !dfid) return null;
+      if (token.length < 100) return null; // H5 token 是 258 位长串，短的都是无效请求
+      return 'Loon#' + uid + '#' + token + '#' + mid + '#' + dfid;
+    }
+    case 'miniso': {
+      // 名创优品：请求头 content-skey + content-uid -> 存 skey#uid（unionId 可选第三段）
+      const skey = h['content-skey'] || h['content-token'] || '';
+      const uid = h['content-uid'] || '';
+      if (!skey || !uid) return null;
+      return skey + '#' + uid;
+    }
+    case 'hellobike': {
+      // 哈啰：请求头 token（32 位 hex）；城市码从 body 的 geo.city/geo.ad 或 URL 参数取，取不到留默认
+      const t = h['token'] || '';
+      if (!/^[0-9a-f]{32}$/i.test(t)) return null;
+      let city = '', ad = '';
+      try {
+        const j = JSON.parse(BODY || '{}');
+        if (j.geo) { city = String(j.geo.city || ''); ad = String(j.geo.ad || ''); }
+      } catch (e) {}
+      if (!city) { const m = (BODY || '').match(/"city"\s*:\s*"?(\d{3,6})"?/); if (m) city = m[1]; }
+      if (!ad)   { const m = (BODY || '').match(/"ad"\s*:\s*"?(\d{5,8})"?/); if (m) ad = m[1]; }
+      return t + '#' + (city || '0') + '#' + (ad || '0');
+    }
+    case 'workbuddy': {
+      // WorkBuddy(CodeBuddy)：Authorization Bearer + X-User-Id -> 存 token##uid（注意青龙脚本读 token.json，此变量仅存档提醒用）
+      const auth = h['authorization'] || '';
+      if (auth.indexOf('Bearer ') === -1) return null;
+      const tok = auth.replace(/^Bearer\s+/i, '').trim();
+      if (tok.length < 20) return null;
+      const uid = h['x-user-id'] || '';
+      return tok + (uid ? '##' + uid : '');
+    }
     default: return null;
   }
 }
@@ -196,7 +244,8 @@ function throttleNotify(item, reason) {
   const value = pickValue(hit);
   if (!value) {
     console.log('[QLCapture] 命中 ' + hit.label + ' 但未提取到凭证 url=' + URL_S.slice(0, 120));
-    throttleNotify(hit, '该请求未携带/未解析出凭证，多半是未登录');
+    // silent 标记：高频网关（酷狗/哈啰/闪购/WorkBuddy 每次打开 App 有大量匿名请求）不弹通知防骚扰
+    if (!hit.silent) throttleNotify(hit, '该请求未携带/未解析出凭证，多半是未登录');
     return $done({});
   }
 

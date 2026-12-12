@@ -1,5 +1,5 @@
 #!name = 青龙Cookie自动抓取
-#!desc = 抓取23个App/网站的Cookie/Token并自动推送青龙面板。安装后点击本插件 → 参数，填入 ql_url（青龙地址）与 ql_token（client_id:client_secret）。支持：移动云盘/烟草报/北京现代/夸克/得物/摩托范/蔚来/奇瑞/360/smzdm/V2EX/飞牛/恩山/有道/爱奇艺/九号/滴滴/美团/中国移动/联通/顺丰/海底捞/华住
+#!desc = 抓取29个App/网站的Cookie/Token并自动推送青龙面板。安装后点击本插件 → 参数，填入 ql_url（青龙地址）与 ql_token（client_id:client_secret）。支持：移动云盘/烟草报/北京现代/夸克/得物/摩托范/蔚来/奇瑞/360/smzdm/V2EX/飞牛/恩山/有道/爱奇艺/九号/滴滴/美团/中国移动/联通/顺丰/海底捞/华住/Keep/淘宝闪购/酷狗/名创优品/哈啰/WorkBuddy
 #!author = jadonglin
 #!homepage = https://github.com/jadonglin/loon/tree/master/loon-cookie-plugin
 #!input = ql_url
@@ -39,8 +39,16 @@ http-request https:\/\/([a-z0-9-]+\.)?sf-express\.com script-path=https://raw.gi
 http-request https:\/\/superapp-public\.kiwa-tech\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=海底捞, requires-body=true, enabled=true
 http-request https:\/\/([a-z0-9-]+\.)?huazhu\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=华住会, enabled=true
 
+# —— 新增：Keep / 淘宝闪购 / 酷狗 / 名创优品 / 哈啰 / WorkBuddy ——
+http-request https:\/\/api\.gotokeep\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=Keep, enabled=true
+http-request https:\/\/waimai-guide\.ele\.me\/h5\/ script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=淘宝闪购, enabled=true
+http-request https:\/\/gateway\.kugou\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=酷狗概念版, requires-body=true, enabled=true
+http-request https:\/\/api\.(saas|multibrands)\.miniso\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=名创优品, enabled=true
+http-request https:\/\/api\.hellobike\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=哈啰, requires-body=true, enabled=true
+http-request https:\/\/www\.codebuddy\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js, tag=WorkBuddy, enabled=true
+
 # —— 定时全量同步（也可不装，抓到时已即时推送）——
 cron "30 9 * * *" script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_sync.js, tag=青龙Cookie兜底同步, enabled=true
 
 [MitM]
-hostname = caiyun.feinno.com, eapp.eastobacco.com, bm2-api.bluemembers.com.cn, app.beijing-hyundai.com.cn, drive-m.quark.cn, app.dewu.com, api.58moto.com, app.nio.com, www.nio.cn, uaa2c.chery.cn, bbs.360.cn, *.smzdm.com, www.v2ex.com, www.fnnas.com, www.right.com.cn, note.youdao.com, www.iqiyi.com, cn-cbu-gateway.ninebot.com, game.xiaojukeji.com, *.meituan.com, *.meituan.cn, wx.10086.cn, *.10010.com, *.wo.cn, *.sf-express.com, superapp-public.kiwa-tech.com, *.huazhu.com
+hostname = caiyun.feinno.com, eapp.eastobacco.com, bm2-api.bluemembers.com.cn, app.beijing-hyundai.com.cn, drive-m.quark.cn, app.dewu.com, api.58moto.com, app.nio.com, www.nio.cn, uaa2c.chery.cn, bbs.360.cn, *.smzdm.com, www.v2ex.com, www.fnnas.com, www.right.com.cn, note.youdao.com, www.iqiyi.com, cn-cbu-gateway.ninebot.com, game.xiaojukeji.com, *.meituan.com, *.meituan.cn, wx.10086.cn, *.10010.com, *.wo.cn, *.sf-express.com, superapp-public.kiwa-tech.com, *.huazhu.com, api.gotokeep.com, waimai-guide.ele.me, gateway.kugou.com, api-saas.miniso.com, api.multibrands.miniso.com, api.hellobike.com, www.codebuddy.cn
