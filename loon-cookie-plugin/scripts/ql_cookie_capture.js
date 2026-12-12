@@ -38,6 +38,16 @@ const MAP = [
   { host: 'api-saas.miniso.com',           domains: ['api-saas.miniso.com', 'api.multibrands.miniso.com'], label: '名创优品', env: 'MINISO_CK', sep: '&', type: 'miniso', field: '', strip: '' },
   { host: 'api.hellobike.com',             domains: ['api.hellobike.com'],                     label: '哈啰',       env: 'HELLOBIKE_CK',  sep: '&',  type: 'hellobike', field: '', strip: '', silent: true },
   { host: 'www.codebuddy.cn',              domains: ['codebuddy.cn'],                          label: 'WorkBuddy',  env: 'WORKBUDDY_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
+  // —— ZaiZaiCat token.json 文件型节点（环境变量 ZZ_* 前缀，由青龙转换器落地到 config/token.json）——
+  { host: 'ypmedia.cn',                    domains: ['app.ypmedia.cn', 'mall-api.shmedia.tech'], label: '上海杨浦', env: 'ZZ_SHYP_TOKEN', sep: '\n', type: 'header', field: 'token', strip: '', silent: true },
+  { host: 'bbs.kanxue.com',                domains: ['bbs.kanxue.com', 'kanxue.com'],          label: '看雪论坛',   env: 'ZZ_KANXUE_CK',  sep: '\n', type: 'cookie_with', need: 'vx', field: 'Cookie', strip: '', silent: true },
+  { host: 'huaruntong.cn',                 domains: ['cloud.huaruntong.cn', 'mid.huaruntong.cn'], label: '华润通',  env: 'ZZ_HRT_TOKEN',  sep: '\n', type: 'header', field: 'token', strip: '', silent: true },
+  { host: 'hope.demogic.com',              domains: ['hope.demogic.com'],                      label: '鸿星尔克',   env: 'ZZ_ERKE',       sep: '\n', type: 'erke',   field: '', strip: '', silent: true },
+  { host: 'wps.cn',                        domains: ['personal-act.wps.cn', 'tiance.wps.cn', 'personal-bus.wps.cn'], label: 'WPS会员', env: 'ZZ_WPS_CK', sep: '\n', type: 'cookie_with', need: 'wps_sid', field: 'Cookie', strip: '' },
+  { host: 'trae.cn',                       domains: ['www.trae.cn', 'api.trae.cn'],            label: 'Trae',       env: 'ZZ_TRAE_SID',   sep: '\n', type: 'trae',   field: '', strip: '', silent: true },
+  { host: 'github.com',                    domains: ['github.com'],                            label: 'AgentRouter', env: 'ZZ_AGENTROUTER', sep: '\n', type: 'cookie_value', need: 'user_session', field: 'Cookie', strip: '', silent: true },
+  { host: 'itsk.com',                      domains: ['api.itsk.com', 'www.itsk.com'],          label: 'iTSK论坛',   env: 'ZZ_ITSK',       sep: '\n', type: 'itsk',   field: '', strip: '', silent: true },
+  { host: 'aihoge.com',                    domains: ['m.aihoge.com', 'vapp.tmuyun.com'],       label: '大潮',       env: 'ZZ_DACHAO',     sep: '\n', type: 'header', field: 'token', strip: '', silent: true },
 ];
 
 const URL_S = typeof $request !== 'undefined' ? $request.url : '';
@@ -172,6 +182,36 @@ function pickValue(item) {
       if (tok.length < 20) return null;
       const uid = h['x-user-id'] || '';
       return tok + (uid ? '##' + uid : '');
+    }
+    case 'erke': {
+      // 鸿星尔克：hope.demogic.com 请求头/参数里的 openid/unionid/token -> 存 openid|unionid|token（转换器映射到 erke 节点）
+      const q = URL_S.split('?')[1] || '';
+      const get = (k) => { const m = (q + '&' + BODY).match(new RegExp('[?&]' + k + '=([^&\\s"]+)')); return m ? decodeURIComponent(m[1]) : ''; };
+      const oid = get('openid') || get('OpenId') || h['openid'] || '';
+      const uid = get('unionid') || h['unionid'] || '';
+      const tk = get('token') || get('access_token') || h['token'] || h['authorization'] || '';
+      const t = tk.replace(/^Bearer\s+/i, '');
+      if (!oid && !t) return null;
+      return [oid, uid, t.replace(/^Bearer\s+/i, '')].join('|');
+    }
+    case 'trae': {
+      // Trae：Cookie 里的 sessionid（长效 60 天，登录后任意 trae.cn 请求都带）
+      const v = h['cookie'] || '';
+      if (!v) return null;
+      const m = v.match(/(?:^|;\s*)sessionid=([^;\s]+)/);
+      return m && m[1].length > 10 ? m[1] : null;
+    }
+    case 'itsk': {
+      // iTSK：请求头 token/authorization（登录后 API 请求），转换器只记录 token，账密仍需手动维护
+      const t = (h['token'] || h['authorization'] || '').replace(/^Bearer\s+/i, '').trim();
+      if (t.length < 16 || /[\u4e00-\u9fa5]/.test(t)) return null; // 排除中文说明文字（itsk 脚本同样校验）
+      return t;
+    }
+    case 'zzcookie': {
+      // ZaiZaiCat 通用整段 Cookie（看雪）：要求包含看雪登录态关键字 vx
+      const v = h['cookie'] || '';
+      if (!v || v.indexOf(item.need) === -1) return null;
+      return v.trim();
     }
     default: return null;
   }
