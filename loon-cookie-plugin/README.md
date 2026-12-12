@@ -26,6 +26,12 @@
 | 恩山论坛 | right.com.cn | `right.com.cn` | Cookie 头 | `ENSHAN_COOKIE` |
 | 有道云笔记 | note.youdao.com | `note.youdao.com` | Cookie 头（须含 YNOTE_SESS） | `YOUDAO_COOKIE` |
 | 爱奇艺 | iqiyi.com | `iqiyi.com` | Cookie 头 | `IQIYI_COOKIE` |
+| 九号出行 | 九号出行 App | `cn-cbu-gateway.ninebot.com` | Authorization 头 + deviceId | `NINEBOT` |
+| 滴滴 | 滴滴出行 App | `game.xiaojukeji.com` | body 中 uid+token | `ddgyToken` |
+| 美团 | 美团 App | `*.meituan.com` | 请求头 token（Ag 开头） | `meituanCookie` |
+
+> 九号出行变量格式为 `authorization##deviceId`（`##` 分隔），配套脚本见下方「签到脚本」说明。
+> 网上国网用电查询（state-grid 脚本）用账号密码登录、无需抓包，不经过本插件，直接在青龙配 `WSGW_USERNAME`/`WSGW_PASSWORD`。
 
 > 注：B 站/贴吧/百度网盘等 Sitoi 库任务走 `config.json` 而非环境变量，插件抓了也推不进去，未收录。微信小程序类约 140 个任务依赖 wx_server 中转、不走 Cookie，也不适用本插件。
 
@@ -48,7 +54,19 @@
    - **手动**：Loon → 配置 → 脚本，找到「青龙Cookie兜底同步」→ 点击立即运行（▶）。
    - **自动**：插件自带 cron（默认每天 09:30），到点自动把 Loon 里存的所有 Cookie 合并写入青龙对应环境变量（已存在的变量是**追加**多账号，不是覆盖）。
 
-## 五、GitHub 仓库结构（建议）
+## 五、配套青龙签到脚本（新增 App 用）
+
+| App | 推荐脚本来源 | 青龙变量 | 说明 |
+|-----|-------------|---------|------|
+| 北京现代 | `ql repo https://gitcode.com/GitHub_Trending/ql/QLScriptPublic`（daily/bjxd.py） | `BJXD`（逗号分隔多账号） | 签到+浏览+答题，可选接 AI 答题 |
+| 九号出行 | `ql repo https://github.com/waistu/Ninebot`（sign_ninebot.js，需装 axios/moment/dotenv 依赖） | `NINEBOT`（本插件抓的格式为 `authorization##deviceId`，需把 `##` 拆成脚本要的 `NINEBOT_AUTHORIZATION`/`NINEBOT_DEVICE_ID`，或用支持该格式的自写适配脚本） | 每日签到，含连续天数统计 |
+| 滴滴（签到打卡领券） | `ql raw https://raw.githubusercontent.com/bobbyleu/zyqinglong/main/dddc.py` | `ddgyToken`（格式 `uid&token`，与插件抓取格式一致，直接可用）；可选 `didijw`（经纬度） | 签到+领券+福利金，cron 建议 `0 0,7,12,17,21 * * *` |
+| 美团（领券） | `ql raw https://raw.githubusercontent.com/leafTheFish/DeathNote/main/meituanV3.js` | `meituanCookie`（Ag 开头 token，与插件抓取格式一致，多账号 @ 或换行） | 领外卖券+三餐奖励，cron 建议 `2 0,10,15,17,21 * * *`，注意风控 |
+| 网上国网 | `ql raw https://raw.githubusercontent.com/x2rr/state-grid/main/state-grid.js` | `WSGW_USERNAME`/`WSGW_PASSWORD`（账号密码登录，无需抓包） | 查电费/用电量（无签到），配 MQTT 可接 Home Assistant |
+
+> 注：九号出行的 `NINEBOT` 变量（`authorization##deviceId`）与 zhuian/waistu 脚本的两个独立变量格式不同。用ql_sync 同步上去后，要么手拆一次，要么我后续给你补一个格式适配小脚本。
+
+## 七、GitHub 仓库结构（建议）
 
 ```
 loon/loon-cookie-plugin/
@@ -73,13 +91,13 @@ git add loon-cookie-plugin && git commit -m "update loon-cookie-plugin" && git p
 发布后，插件安装链接用 raw 地址：
 `https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/loon_ql_cookie.plugin`
 
-## 六、安全提醒
+## 八、安全提醒
 
 - `ql_token` 存在 Loon 配置里，等于青龙面板的写权限凭证，**不要把带真实 token 的插件/配置截图或提交到公开仓库**。插件里默认值留空，token 只填在你手机本地的 Loon 配置中。
 - GitHub 仓库里只放插件模板与脚本，不放任何真实 Cookie/token。
 - 青龙建议专门为同步建一个只有「环境变量」权限的应用凭证，最小权限原则。
 
-## 七、常见问题
+## 九、常见问题
 
 - **弹窗没出现？** 检查 MitM 是否对该域名生效（Loon → 调试 → 请求历史，看目标域名是否显示解密图标）；App 有 SSL Pinning 时 Loon 抓不到（同 Stream 的限制）。
 - **推送到青龙失败 401？** token 过期或格式不对。推荐直接填 `client_id:client_secret`，脚本会自动先换 token 再调用。
