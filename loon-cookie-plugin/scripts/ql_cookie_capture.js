@@ -11,7 +11,7 @@
 const MAP = [
   { host: 'authTokenRefresh.do',           domains: ['caiyun.feinno.com', '139cm.com'],        label: '移动云盘',   env: 'ydyp_ck',       sep: '&',  type: 'header', field: 'Authorization', strip: '' },
   { host: 'eapp.eastobacco.com',           domains: ['eapp.eastobacco.com'],                   label: '东方烟草报', env: 'dfycToken',     sep: '&',  type: 'bodyparam', field: 'token', strip: '' },
-  { host: 'app.beijing-hyundai.com.cn',    domains: ['app.beijing-hyundai.com.cn'],            label: '北京现代',   env: 'BJXD',          sep: ',',  type: 'authheader', field: '', strip: '' },
+  { host: 'app.beijing-hyundai.com.cn',    domains: ['bm2-api.bluemembers.com.cn', 'app.beijing-hyundai.com.cn'], label: '北京现代', env: 'BJXD', sep: ',', type: 'authheader', field: '', strip: '' },
   { host: 'drive-m.quark.cn/1/clouddrive/act/growth/reward', domains: ['drive-m.quark.cn'],    label: '夸克网盘',   env: 'COOKIE_QUARK',  sep: '\n', type: 'fullurl', field: '', strip: '' },
   { host: 'app.dewu.com/api',              domains: ['app.dewu.com'],                          label: '得物',       env: 'dwck',          sep: '&',  type: 'header', field: 'x-auth-token', strip: 'Bearer ' },
   { host: 'api.58moto.com',                domains: ['api.58moto.com'],                        label: '摩托范',     env: 'mtf',           sep: '&',  type: 'moto',   field: '', strip: '' },
@@ -24,6 +24,9 @@ const MAP = [
   { host: 'www.right.com.cn/forum',        domains: ['www.right.com.cn'],                      label: '恩山论坛',   env: 'ENSHAN_COOKIE', sep: '&',  type: 'header', field: 'Cookie', strip: '' },
   { host: 'note.youdao.com',               domains: ['note.youdao.com'],                       label: '有道云笔记', env: 'YOUDAO_COOKIE', sep: '&',  type: 'cookie_with', need: 'YNOTE_SESS', field: 'Cookie', strip: '' },
   { host: 'www.iqiyi.com',                 domains: ['www.iqiyi.com'],                         label: '爱奇艺',     env: 'IQIYI_COOKIE',  sep: '&',  type: 'header', field: 'Cookie', strip: '' },
+  { host: 'cn-cbu-gateway.ninebot.com',    domains: ['cn-cbu-gateway.ninebot.com'],            label: '九号出行',   env: 'NINEBOT',       sep: '\n', type: 'ninebot', field: '', strip: '' },
+  { host: 'game.xiaojukeji.com',           domains: ['game.xiaojukeji.com'],                   label: '滴滴',       env: 'ddgyToken',     sep: '\n', type: 'didi',   field: '', strip: '' },
+  { host: 'meituan.com',                   domains: ['meituan.com', 'meituan.cn'],             label: '美团',       env: 'meituanCookie', sep: '\n', type: 'meituan', field: '', strip: '' },
 ];
 
 const URL_S = typeof $request !== 'undefined' ? $request.url : '';
@@ -70,6 +73,29 @@ function pickValue(item) {
       const m1 = (URL_S + '&' + BODY).match(/[?&]token=([^&\s"]+)/);
       const m2 = (URL_S + '&' + BODY).match(/[?&]uid=([^&\s"]+)/);
       return (m1 && m2) ? m1[1] + '#' + m2[1] : (h['token'] ? h['token'] + '#' + (h['uid'] || '') : null);
+    }
+    case 'ninebot': {
+      // 九号出行：Authorization 头 + deviceId（body JSON 或 URL 参数），存 authorization##deviceId
+      const auth = h['authorization'] || '';
+      if (!auth) return null;
+      let dev = '';
+      const bm = BODY.match(/"deviceId"\s*:\s*"?([A-Za-z0-9_-]+)"?/) || URL_S.match(/[?&]deviceId=([^&\s]+)/);
+      if (bm) dev = bm[1];
+      if (!dev) return null;
+      return auth + '##' + dev;
+    }
+    case 'didi': {
+      // 滴滴：game.xiaojukeji.com 请求 body 里的 uid + token，存 uid&token（对应 ddgyToken 格式）
+      if (!BODY) return null;
+      const tm = BODY.match(/"token"\s*:\s*"([^"]+)"/);
+      const um = BODY.match(/"uid"\s*:\s*"?([^",\s}]+)"?/);
+      if (!tm) return null;
+      return (um ? um[1] : 'acc') + '&' + tm[1];
+    }
+    case 'meituan': {
+      // 美团：*.meituan.com 请求头 token 字段（Ag 开头），对应 meituanCookie
+      const t = h['token'] || '';
+      return (/^Ag/.test(t) ? t : null);
     }
     default: return null;
   }

@@ -33,6 +33,7 @@ const SEP = {
   'ydyp_ck': '&', 'dfycToken': '&', 'BJXD': ',', 'COOKIE_QUARK': '\n', 'dwck': '&',
   'mtf': '&', 'weilai': '\n', 'BBS360_COOKIE': '&', 'SMZDM_COOKIE': '&', 'V2EX_COOKIE': '&',
   'FAMMI_COOKIE': '&', 'ENSHAN_COOKIE': '&', 'YOUDAO_COOKIE': '&', 'IQIYI_COOKIE': '&',
+  'NINEBOT': '\n', 'ddgyToken': '\n', 'meituanCookie': '\n',
 };
 
 function upsertEnv(cfg, name, value, results, done) {
