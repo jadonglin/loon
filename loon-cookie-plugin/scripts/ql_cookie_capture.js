@@ -33,11 +33,12 @@ const MAP = [
   { host: 'kiwa-tech.com',                 domains: ['superapp-public.kiwa-tech.com'],         label: '海底捞',     env: 'hdl',           sep: '&',  type: 'hdl',     field: '', strip: '' },
   { host: 'huazhu.com',                    domains: ['huazhu.com'],                            label: '华住会',     env: 'huazhu',        sep: '&',  type: 'huazhu',  field: '', strip: '' },
   { host: 'api.gotokeep.com',              domains: ['api.gotokeep.com'],                      label: 'Keep',       env: 'Keep',          sep: '\n', type: 'header', field: 'authorization', strip: '' },
-  { host: 'waimai-guide.ele.me',           domains: ['waimai-guide.ele.me'],                   label: '淘宝闪购',   env: 'SHANGOU_CK',    sep: '\n', type: 'cookie_with', need: 'unb', field: 'Cookie', strip: '', silent: true },
+  { host: 'waimai-guide.ele.me',           domains: ['waimai-guide.ele.me', 'apppernf.waimai.ele.me', 'h5api.m.taobao.com'], label: '淘宝闪购', env: 'SHANGOU_CK', sep: '\n', type: 'cookie_with', need: 'unb', field: 'Cookie', strip: '', silent: true },
   { host: 'gateway.kugou.com',             domains: ['gateway.kugou.com'],                     label: '酷狗概念版', env: 'KG_CK',         sep: '&',  type: 'kugou',   field: '', strip: '', silent: true },
   { host: 'api-saas.miniso.com',           domains: ['api-saas.miniso.com', 'api.multibrands.miniso.com'], label: '名创优品', env: 'MINISO_CK', sep: '&', type: 'miniso', field: '', strip: '' },
-  { host: 'api.hellobike.com',             domains: ['api.hellobike.com'],                     label: '哈啰',       env: 'HELLOBIKE_CK',  sep: '&',  type: 'hellobike', field: '', strip: '', silent: true },
+  { host: 'api.hellobike.com',             domains: ['api.hellobike.com', 'app.hellobike.com'], label: '哈啰',       env: 'HELLOBIKE_CK',  sep: '&',  type: 'hellobike', field: '', strip: '', silent: true },
   { host: 'www.codebuddy.cn',              domains: ['codebuddy.cn'],                          label: 'WorkBuddy',  env: 'WORKBUDDY_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
+  { host: 'kuaishou.com',                  domains: ['api.kuaishou.com', 'www.kuaishou.com', 'nebula.kuaishou.com'], label: '快手极速版', env: 'kuaishouCookie', sep: '&', type: 'cookie_with', need: 'kuaishou.server.web', field: 'Cookie', strip: '', silent: true },
   // —— ZaiZaiCat token.json 文件型节点（环境变量 ZZ_* 前缀，由青龙转换器落地到 config/token.json）——
   { host: 'ypmedia.cn',                    domains: ['app.ypmedia.cn', 'mall-api.shmedia.tech'], label: '上海杨浦', env: 'ZZ_SHYP_TOKEN', sep: '\n', type: 'header', field: 'token', strip: '', silent: true },
   { host: 'bbs.kanxue.com',                domains: ['bbs.kanxue.com', 'kanxue.com'],          label: '看雪论坛',   env: 'ZZ_KANXUE_CK',  sep: '\n', type: 'cookie_with', need: 'vx', field: 'Cookie', strip: '', silent: true },
@@ -96,20 +97,20 @@ function pickValue(item) {
       return (m1 && m2) ? m1[1] + '#' + m2[1] : (h['token'] ? h['token'] + '#' + (h['uid'] || '') : null);
     }
     case 'ninebot': {
-      // 九号出行：Authorization 头 + deviceId（body JSON 或 URL 参数），存 authorization##deviceId
-      const auth = h['authorization'] || '';
-      if (!auth) return null;
+      // 九号出行：token 头（Authorization 兼容）+ deviceId（body JSON 或 URL 参数），存 token##deviceId
+      const auth = h['token'] || h['authorization'] || '';
+      if (!auth || auth.length < 16) return null;
       let dev = '';
       const bm = BODY.match(/"deviceId"\s*:\s*"?([A-Za-z0-9_-]+)"?/) || URL_S.match(/[?&]deviceId=([^&\s]+)/);
       if (bm) dev = bm[1];
       if (!dev) return null;
-      return auth + '##' + dev;
+      return auth.replace(/^Bearer\s+/i, '') + '##' + dev;
     }
     case 'didi': {
-      // 滴滴：game.xiaojukeji.com 请求 body 里的 uid + token，存 uid&token（对应 ddgyToken 格式）
-      if (!BODY) return null;
-      const tm = BODY.match(/"token"\s*:\s*"([^"]+)"/);
-      const um = BODY.match(/"uid"\s*:\s*"?([^",\s}]+)"?/);
+      // 滴滴：uid + token（body JSON 或 URL 参数都扫），存 uid&token（对应 ddgyToken 格式）
+      const src = URL_S + '&' + (BODY || '');
+      const tm = src.match(/[?&"]token["\s:="]+([^&"\s]+)/);
+      const um = src.match(/[?&"]uid["\s:="]+([^&"\s,}]+)/);
       if (!tm) return null;
       return (um ? um[1] : 'acc') + '&' + tm[1];
     }
@@ -162,16 +163,16 @@ function pickValue(item) {
       return skey + '#' + uid;
     }
     case 'hellobike': {
-      // 哈啰：请求头 token（32 位 hex）；城市码从 body 的 geo.city/geo.ad 或 URL 参数取，取不到留默认
+      // 哈啰：请求头 token（16 位以上 hex/alnum）；城市码从 body 的 geo.city/geo.ad 或 URL 参数取，取不到留默认
       const t = h['token'] || '';
-      if (!/^[0-9a-f]{32}$/i.test(t)) return null;
+      if (!/^[0-9a-f]{16,}$/i.test(t)) return null;
       let city = '', ad = '';
       try {
         const j = JSON.parse(BODY || '{}');
         if (j.geo) { city = String(j.geo.city || ''); ad = String(j.geo.ad || ''); }
       } catch (e) {}
-      if (!city) { const m = (BODY || '').match(/"city"\s*:\s*"?(\d{3,6})"?/); if (m) city = m[1]; }
-      if (!ad)   { const m = (BODY || '').match(/"ad"\s*:\s*"?(\d{5,8})"?/); if (m) ad = m[1]; }
+      if (!city) { const m = ((BODY || '') + '&' + URL_S).match(/[?&"]city["\s:="]+(\d{3,6})/); if (m) city = m[1]; }
+      if (!ad)   { const m = ((BODY || '') + '&' + URL_S).match(/[?&"]ad["\s:="]+(\d{5,8})/); if (m) ad = m[1]; }
       return t + '#' + (city || '0') + '#' + (ad || '0');
     }
     case 'workbuddy': {
@@ -244,9 +245,12 @@ function resolveToken(cfg, cb) {
     });
 }
 
-function pushToQinglong(item, value, note, cb) {
+function pushToQinglong(item, cb) {
   const cfg = getCfg();
   if (!cfg.url || !cfg.token) return cb('未配置 ql_url/ql_token，仅存本地');
+  // 数据源统一取本地存储；与青龙现有值按「身份键」合并，无新增则不发写请求
+  const local = $persistentStore.read('QLCK_' + item.env) || '';
+  if (!local) return cb(null);
   resolveToken(cfg, (tk) => {
     if (!tk) return cb('获取青龙 token 失败（检查凭证）');
     cfg.token = tk;
@@ -254,14 +258,18 @@ function pushToQinglong(item, value, note, cb) {
       let list = [];
       try { list = JSON.parse(d1).data || []; } catch (ex) {}
       const target = list.find((x) => x.name === item.env);
+      const remoteVal = target ? (target.value || '') : '';
+      const remoteParts = remoteVal ? remoteVal.split(item.sep).filter((s) => s) : [];
+      const localParts = local.split('@@').filter((s) => s);
+      const remoteIdents = remoteParts.map((s) => normalizeValue(item, s));
+      const add = localParts.filter((s) => remoteIdents.indexOf(normalizeValue(item, s)) === -1);
       if (!target) {
-        qlRequest(cfg, '/open/envs', 'post', [{ name: item.env, value, remarks: 'Loon抓包' }], (e2, r2, d2) => {
-          cb(e2 ? '创建变量失败' : null);
-        });
+        qlRequest(cfg, '/open/envs', 'post', [{ name: item.env, value: localParts.join(item.sep), remarks: 'Loon抓包' }], (e2) => cb(e2 ? '创建变量失败' : null));
+      } else if (add.length === 0) {
+        return cb(null); // 青龙已有全部账号，无需写
       } else {
-        const parts = target.value.split(item.sep).filter((s) => s && s !== value);
-        parts.push(value);
-        qlRequest(cfg, '/open/envs', 'put', { id: target.id, name: item.env, value: parts.join(item.sep), remarks: target.remarks || 'Loon抓包' }, (e3) => cb(e3 ? '更新变量失败' : null));
+        const merged = remoteParts.concat(add).join(item.sep);
+        qlRequest(cfg, '/open/envs', 'put', { id: target.id, name: item.env, value: merged, remarks: target.remarks || 'Loon抓包' }, (e3) => cb(e3 ? '更新变量失败' : null));
       }
     });
   });
@@ -277,36 +285,102 @@ function throttleNotify(item, reason) {
   $notification.post('🟡 检测到 ' + item.label + ' 请求', '未捕获凭证：' + reason, '未登录请先登录一次；已登录仍反复出现请反馈');
 }
 
+// ---------- 值规范化：消除同一账号不同请求间的无关抖动 ----------
+// 目标：同一账号的值应当稳定可比（哈啰 city/ad 随定位变、部分 App token 带时间戳后缀）
+function normalizeValue(item, v) {
+  if (item.type === 'hellobike') {
+    // 哈啰：只取 token 段做身份比对（city/ad 不参与判重）
+    return v.split('#')[0];
+  }
+  return v;
+}
+
 // ---------- 主逻辑 ----------
 (function main() {
   const hit = MAP.find((m) => m.domains.some((d) => LOWURL.indexOf(d.toLowerCase()) !== -1));
   if (!hit) return $done({});
   const value = pickValue(hit);
   if (!value) {
-    console.log('[QLCapture] 命中 ' + hit.label + ' 但未提取到凭证 url=' + URL_S.slice(0, 120));
-    // silent 标记：高频网关（酷狗/哈啰/闪购/WorkBuddy 每次打开 App 有大量匿名请求）不弹通知防骚扰
-    if (!hit.silent) throttleNotify(hit, '该请求未携带/未解析出凭证，多半是未登录');
+    console.log('[QLCapture] \u547d\u4e2d ' + hit.label + ' \u4f46\u672a\u63d0\u53d6\u5230\u51ed\u8bc1 url=' + URL_S.slice(0, 120));
+    if (!hit.silent) throttleNotify(hit, '\u8be5\u8bf7\u6c42\u672a\u643a\u5e26/\u672a\u89e3\u6790\u51fa\u51ed\u8bc1\uff0c\u591a\u534a\u662f\u672a\u767b\u5f55');
     return $done({});
   }
 
+  const now = Date.now();
+  const ident = normalizeValue(hit, value);       // 身份键：判断是否同一个账号
   const storeKey = 'QLCK_' + hit.env;
   const old = $persistentStore.read(storeKey) || '';
-  let accounts = old ? old.split('@@') : [];
-  let isNew = !accounts.includes(value);
-  if (isNew) accounts.push(value);
-  $persistentStore.write(accounts.join('@@'), storeKey);
+  const oldParts = old ? old.split('@@') : [];
+  const oldIdents = oldParts.map((s) => normalizeValue(hit, s));
+  const known = oldIdents.indexOf(ident) !== -1;
 
-  const idx = accounts.indexOf(value) + 1;
-  const brief = value.length > 24 ? value.slice(0, 24) + '…(' + value.length + '字符)' : value;
-  const msg = hit.label + ' 已捕获（账号#' + idx + '）：\n' + brief;
+  // 轮换判定：同一 App 在 10 分钟内又出现新身份→ 大概率是同一账号的 token 轮换
+  // （美团 Ag token 等每次请求都变，若逐条追加会把一个账号拆成几十个）
+  const lastNewT = parseInt($persistentStore.read('QLLAST_' + hit.env) || '0', 10);
+  const rotation = !known && oldParts.length > 0 && (now - lastNewT < 10 * 60 * 1000);
 
-  // 已配置青龙则直接推送；失败不阻断，本地已存
-  pushToQinglong(hit, accounts.join(hit.sep), '', (err) => {
-    if (err) {
-      $notification.post('🟡 ' + hit.label + ' Cookie 已存本地', '青龙推送失败：' + err, msg);
+  if (known) {
+    // 已知账号的重复请求：完全静默
+    return $done({});
+  }
+
+  // 通知节流：同一 App 2 小时内最多提醒 1 次
+  const NT = 2 * 60 * 60 * 1000;
+  const cntKey = 'QLNOTIFY_' + hit.env;
+  const lastN = parseInt($persistentStore.read(cntKey) || '0', 10);
+  const notifyOk = now - lastN > NT;
+
+  // 推送节流：同一 App 10 分钟内最多推 1 次青龙（防高频触发青龙限流）
+  const PT = 10 * 60 * 1000;
+  const pushOk = now - parseInt($persistentStore.read('QLPUSH_' + hit.env) || '0', 10) > PT;
+
+  if (rotation) {
+    // 轮换：替换最后一条（保持最新凭证），账号数不变
+    oldParts[oldParts.length - 1] = value;
+    $persistentStore.write(oldParts.join('@@'), storeKey);
+    $persistentStore.write(String(now), 'QLLAST_' + hit.env);
+    if (pushOk) {
+      $persistentStore.write(String(now), 'QLPUSH_' + hit.env);
+      pushToQinglong(hit, (err) => {
+        if (notifyOk) {
+          $persistentStore.write(String(now), cntKey);
+          $notification.post('\ud83d\udd04 ' + hit.label + ' \u51ed\u8bc1\u5df2\u66f4\u65b0', err ? '\u9752\u9f99\u63a8\u9001\u5931\u8d25\uff1a' + err : 'token \u8f6e\u6362\uff0c\u66ff\u6362\u8d26\u53f7#' + oldParts.length + '\uff08\u9752\u9f99\u4fa7\u540c\u6b65\uff09', value.length > 24 ? value.slice(0, 24) + '\u2026' : value);
+        }
+        $done({});
+      });
     } else {
-      $notification.post('✅ ' + hit.label + ' 已同步青龙', '变量 ' + hit.env + '（账号#' + idx + '）', msg);
+      if (notifyOk) {
+        $persistentStore.write(String(now), cntKey);
+        $notification.post('\ud83d\udd04 ' + hit.label + ' \u51ed\u8bc1\u5df2\u66f4\u65b0', 'token \u8f6e\u6362\uff0c\u66ff\u6362\u8d26\u53f7#' + oldParts.length, '\u7a0d\u540e\u7531\u5b9a\u65f6\u540c\u6b65\u5151\u5e95\u63a8\u9001\u9752\u9f99');
+      }
+      $done({});
+    }
+    return;
+  }
+
+  // 真正的新账号：追加存储
+  const arr = oldParts.concat([value]);
+  $persistentStore.write(arr.join('@@'), storeKey);
+  $persistentStore.write(String(now), 'QLLAST_' + hit.env);
+  const idx2 = arr.length;
+  if (pushOk) {
+    $persistentStore.write(String(now), 'QLPUSH_' + hit.env);
+    pushToQinglong(hit, (err) => {
+      if (notifyOk) {
+        $persistentStore.write(String(now), cntKey);
+        if (err) {
+          $notification.post('\ud83d\udfe1 ' + hit.label + ' Cookie \u5df2\u5b58\u672c\u5730', '\u9752\u9f99\u63a8\u9001\u5931\u8d25\uff1a' + err, '\u8d26\u53f7#' + idx2 + '\uff0c\u7a0d\u540e\u7531\u5b9a\u65f6\u540c\u6b65\u5151\u5e95');
+        } else {
+          $notification.post('\u2705 ' + hit.label + ' \u5df2\u540c\u6b65\u9752\u9f99', '\u53d8\u91cf ' + hit.env + '\uff08\u8d26\u53f7#' + idx2 + '\uff09', value.length > 24 ? value.slice(0, 24) + '\u2026' : value);
+        }
+      }
+      $done({});
+    });
+  } else {
+    if (notifyOk) {
+      $persistentStore.write(String(now), cntKey);
+      $notification.post('\u2705 ' + hit.label + ' \u65b0\u8d26\u53f7\u5df2\u6355\u83b7', '\u8d26\u53f7#' + idx2 + '\uff08\u63a8\u9001\u8282\u6d41\u4e2d\uff0c\u5b9a\u65f6\u540c\u6b65\u5151\u5e95\uff09', value.length > 24 ? value.slice(0, 24) + '\u2026' : value);
     }
     $done({});
-  });
+  }
 })();
