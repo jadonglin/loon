@@ -33,7 +33,15 @@ const SEP = {
   'ydyp_ck': '&', 'dfycToken': '&', 'BJXD': ',', 'COOKIE_QUARK': '\n', 'dwck': '&',
   'mtf': '&', 'weilai': '\n', 'BBS360_COOKIE': '&', 'SMZDM_COOKIE': '&', 'V2EX_COOKIE': '&',
   'FAMMI_COOKIE': '&', 'ENSHAN_COOKIE': '&', 'YOUDAO_COOKIE': '&', 'IQIYI_COOKIE': '&',
-  'NINEBOT': '\n', 'ddgyToken': '\n', 'meituanCookie': '\n',
+  'NINEBOT': '\n', 'NINEBOT_AUTHORIZATION': '\n', 'NINEBOT_DEVICE_ID': '\n',
+  'ddgyToken': '\n', 'meituanCookie': '\n',
+};
+
+// 需要拆分的变量：本地合并格式 -> 青龙多个独立变量
+// NINEBOT 本地存 authorization##deviceId（多账号按行分隔），
+// 青龙 ninebot 脚本要求两个独立变量 NINEBOT_AUTHORIZATION / NINEBOT_DEVICE_ID
+const SPLIT_RULES = {
+  'NINEBOT': { localSep: '\n', pairSep: '##', targets: ['NINEBOT_AUTHORIZATION', 'NINEBOT_DEVICE_ID'] },
 };
 
 function upsertEnv(cfg, name, value, results, done) {
@@ -77,7 +85,23 @@ function upsertEnv(cfg, name, value, results, done) {
   const pending = [];
   NAMES.forEach((n) => {
     const v = $persistentStore.read('QLCK_' + n);
-    if (v) pending.push({ name: n, value: v });
+    if (!v) return;
+    const rule = SPLIT_RULES[n];
+    if (rule) {
+      // 合并格式拆分：每行 authorization##deviceId -> 两个独立变量
+      const auths = [], devs = [];
+      v.split(rule.localSep).forEach((line) => {
+        const t = line.trim();
+        if (!t) return;
+        const idx = t.indexOf(rule.pairSep);
+        if (idx === -1) { auths.push(t); devs.push(''); }
+        else { auths.push(t.slice(0, idx).trim()); devs.push(t.slice(idx + rule.pairSep.length).trim()); }
+      });
+      if (auths.length) pending.push({ name: rule.targets[0], value: auths.join(rule.localSep) });
+      if (devs.some((d) => d)) pending.push({ name: rule.targets[1], value: devs.join(rule.localSep) });
+      return;
+    }
+    pending.push({ name: n, value: v });
   });
   if (!pending.length) {
     $notification.post('🟡 青龙同步', '本地无已捕获 Cookie', '先打开对应 App 登录一次');
