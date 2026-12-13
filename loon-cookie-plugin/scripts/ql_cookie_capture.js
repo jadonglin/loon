@@ -297,6 +297,8 @@ function pushToQinglong(item, cb) {
 
 // 命中域名但没提取到凭证时给一次提示（Loon 脚本每次独立执行，节流状态只能存持久化；5 分钟一次防骚扰）
 function throttleNotify(item, reason) {
+  // 2026-12-13 按需求屏蔽「未捕获凭证」通知（命中域名但请求里没凭证时不再打扰）；如需恢复删除下面的 return 即可
+  return;
   const key = 'QLMISS_' + item.env; // 与成功通知的 QLNOTIFY_ 分离，避免互相挤占节流窗口
   const last = parseInt($persistentStore.read(key) || '0', 10);
   const now = Date.now();
