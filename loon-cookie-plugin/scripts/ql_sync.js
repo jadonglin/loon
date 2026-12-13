@@ -37,6 +37,9 @@ const SEP = {
   'ddgyToken': '\n', 'meituanCookie': '\n',
   'chinaMobile': '&', 'chinaUnicom': '&', 'sfsyUrl': '&', 'hdl': '&', 'huazhu': '&',
   'Keep': '\n', 'SHANGOU_CK': '\n', 'KG_CK': '&', 'MINISO_CK': '&', 'HELLOBIKE_CK': '&', 'WORKBUDDY_TOKEN': '\n',
+  'jd_wskey': '\n', 'pdd_apple': '\n',
+  'ZZ_SHYP_TOKEN': '\n', 'ZZ_KANXUE_CK': '\n', 'ZZ_HRT_TOKEN': '\n', 'ZZ_ERKE': '\n',
+  'ZZ_WPS_CK': '\n', 'ZZ_TRAE_SID': '\n', 'ZZ_AGENTROUTER': '\n', 'ZZ_ITSK': '\n', 'ZZ_DACHAO': '\n',
 };
 
 // 需要拆分的变量：本地合并格式 -> 青龙多个独立变量

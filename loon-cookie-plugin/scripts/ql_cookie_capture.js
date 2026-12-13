@@ -39,7 +39,7 @@ const MAP = [
   { host: 'api.hellobike.com',             domains: ['api.hellobike.com', 'app.hellobike.com'], label: '哈啰',       env: 'HELLOBIKE_CK',  sep: '&',  type: 'hellobike', field: '', strip: '', silent: true },
   { host: 'www.codebuddy.cn',              domains: ['codebuddy.cn'],                          label: 'WorkBuddy',  env: 'WORKBUDDY_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
   { host: 'kuaishou.com',                  domains: ['api.kuaishou.com', 'www.kuaishou.com', 'nebula.kuaishou.com'], label: '快手极速版', env: 'kuaishouCookie', sep: '&', type: 'cookie_with', need: 'kuaishou.server.web', field: 'Cookie', strip: '', silent: true },
-  { host: 'api.m.jd.com',                  domains: ['api.m.jd.com', 'me-api.jd.com', 'wq.jd.com', 'home.mi.jd.com'], label: '京东',       env: 'jd_wskey',      sep: '\n', type: 'jdwskey', field: '', strip: '', silent: true },
+  { host: 'api.m.jd.com',                  domains: ['api.m.jd.com', 'me-api.jd.com', 'wq.jd.com', 'home.mi.jd.com'], label: '京东',       env: 'jd_wskey',      sep: '\n', lsep: '\n', type: 'jdwskey', field: '', strip: '', silent: true },
   { host: 'applecare.pinduoduo.com',       domains: ['applecare.pinduoduo.com', 'mobile.yangkeduo.com', 'shop.pinduoduo.com', 'jinbao.pinduoduo.com'], label: '多多果园', env: 'pdd_apple', sep: '\n', type: 'pdd', field: '', strip: '', silent: true },
   // —— ZaiZaiCat token.json 文件型节点（环境变量 ZZ_* 前缀，由青龙转换器落地到 config/token.json）——
   { host: 'ypmedia.cn',                    domains: ['app.ypmedia.cn', 'mall-api.shmedia.tech'], label: '上海杨浦', env: 'ZZ_SHYP_TOKEN', sep: '\n', type: 'header', field: 'token', strip: '', silent: true },
@@ -280,7 +280,7 @@ function pushToQinglong(item, cb) {
       const target = list.find((x) => x.name === item.env);
       const remoteVal = target ? (target.value || '') : '';
       const remoteParts = remoteVal ? remoteVal.split(item.sep).filter((s) => s) : [];
-      const localParts = local.split('@@').filter((s) => s);
+      const localParts = local.split(item.lsep || '@@').filter((s) => s);
       const remoteIdents = remoteParts.map((s) => normalizeValue(item, s));
       const add = localParts.filter((s) => remoteIdents.indexOf(normalizeValue(item, s)) === -1);
       if (!target) {
@@ -297,7 +297,7 @@ function pushToQinglong(item, cb) {
 
 // 命中域名但没提取到凭证时给一次提示（Loon 脚本每次独立执行，节流状态只能存持久化；5 分钟一次防骚扰）
 function throttleNotify(item, reason) {
-  const key = 'QLNOTIFY_' + item.env;
+  const key = 'QLMISS_' + item.env; // 与成功通知的 QLNOTIFY_ 分离，避免互相挤占节流窗口
   const last = parseInt($persistentStore.read(key) || '0', 10);
   const now = Date.now();
   if (now - last < 5 * 60 * 1000) return;
@@ -344,54 +344,62 @@ function rotKey(item, v) {
   const now = Date.now();
   const ident = normalizeValue(hit, value);       // 身份键：判断是否同一个账号
   const storeKey = 'QLCK_' + hit.env;
+  const LSEP = hit.lsep || '@@';                  // 本地多账号分隔符（默认 @@；京东值内含 @@，改用 \n）
   const old = $persistentStore.read(storeKey) || '';
-  const oldParts = old ? old.split('@@') : [];
+  const oldParts = old ? old.split(LSEP) : [];
   const oldIdents = oldParts.map((s) => normalizeValue(hit, s));
   const known = oldIdents.indexOf(ident) !== -1;
 
-  // 轮换判定：同一 App 在 10 分钟内又出现新身份→ 大概率是同一账号的 token 轮换
-  // （美团 Ag token 等每次请求都变，若逐条追加会把一个账号拆成几十个）
-  const lastNewT = parseInt($persistentStore.read('QLLAST_' + hit.env) || '0', 10);
-  // 轮换窗口：默认10分钟，可按 App 配 rotWin（毫秒）。窗口内出现新身份时：
-  //   - 与最后一条「核心段」相同 -> 同一账号 token 轮换，替换最后一条（先识别错的情况：正确凭证来了会覆盖错误的那条）
-  //   - 核心段不同 -> 真正的多账号（哪怕两账号间隔<10分钟也能共存）
-  const ROT_WIN = hit.rotWin || 10 * 60 * 1000;
-  const rotation = !known && oldParts.length > 0 && (now - lastNewT < ROT_WIN)
-    && rotKey(hit, value) === rotKey(hit, oldParts[oldParts.length - 1]);
+  // ================= 账号槽位机制（无时间窗口） =================
+  // 旧时间窗口方案的问题：先抓到错误值、后抓到正确值，一旦跨窗口就永久留下坏值。
+  // 改为槽位：同一「槽位键」= 同一个账号位，新值永远覆盖同槽位旧值（先错后对自愈，与时间无关）。
+  //
+  // 三层身份，从稳到动：
+  //   ident  稳定身份键（normalizeValue）：pt_pin、deviceId、哈啰 token、默认整段值
+  //          -> 决定 known 判重：命中即已捕获过该账号
+  //   slot   槽位键：配置了 rotKey 的 App 用 rotKey（美团 Ag 前缀=一个账号、滴滴 uid 段），
+  //          其余 App 用 ident。同槽位 -> 覆盖该条（token 轮换/先错后对都走这里，账号数不变）
+  //   value  原始值：同身份不同值 -> 值级自愈覆盖（refresh 场景，静默）
+  function slotOf(v) { return hit.rotKey ? rotKey(hit, v) : normalizeValue(hit, v); }
 
   if (known) {
-    // 已知账号的重复请求：完全静默
+    const i = oldIdents.indexOf(ident);
+    if (oldParts[i] !== value) {
+      // 值级自愈：同账号凭证刷新，静默覆盖（账号数不变，由后台 cron 同步青龙）
+      oldParts[i] = value;
+      $persistentStore.write(oldParts.join(LSEP), storeKey);
+    }
     return $done({});
   }
 
+  const slot = slotOf(value);
+  const slotIdx = oldParts.map((s) => slotOf(s)).indexOf(slot);
+
+  // 推送节流：同一 App 10 分钟内最多推 1 次青龙（防高频触发限流）
+  const PT = 10 * 60 * 1000;
+  const pushOk = now - parseInt($persistentStore.read('QLPUSH_' + hit.env) || '0', 10) > PT;
   // 通知节流：同一 App 2 小时内最多提醒 1 次
   const NT = 2 * 60 * 60 * 1000;
   const cntKey = 'QLNOTIFY_' + hit.env;
-  const lastN = parseInt($persistentStore.read(cntKey) || '0', 10);
-  const notifyOk = now - lastN > NT;
+  const notifyOk = now - parseInt($persistentStore.read(cntKey) || '0', 10) > NT;
 
-  // 推送节流：同一 App 10 分钟内最多推 1 次青龙（防高频触发青龙限流）
-  const PT = 10 * 60 * 1000;
-  const pushOk = now - parseInt($persistentStore.read('QLPUSH_' + hit.env) || '0', 10) > PT;
-
-  if (rotation) {
-    // 轮换：替换最后一条（保持最新凭证），账号数不变
-    oldParts[oldParts.length - 1] = value;
-    $persistentStore.write(oldParts.join('@@'), storeKey);
-    $persistentStore.write(String(now), 'QLLAST_' + hit.env);
+  if (slotIdx !== -1) {
+    // 同槽位：同一账号的凭证轮换/修正 -> 覆盖该账号位（先错后对自愈，无窗口限制）
+    oldParts[slotIdx] = value;
+    $persistentStore.write(oldParts.join(LSEP), storeKey);
     if (pushOk) {
       $persistentStore.write(String(now), 'QLPUSH_' + hit.env);
       pushToQinglong(hit, (err) => {
         if (notifyOk) {
           $persistentStore.write(String(now), cntKey);
-          $notification.post('\ud83d\udd04 ' + hit.label + ' \u51ed\u8bc1\u5df2\u66f4\u65b0', err ? '\u9752\u9f99\u63a8\u9001\u5931\u8d25\uff1a' + err : 'token \u8f6e\u6362\uff0c\u66ff\u6362\u8d26\u53f7#' + oldParts.length + '\uff08\u9752\u9f99\u4fa7\u540c\u6b65\uff09', value.length > 24 ? value.slice(0, 24) + '\u2026' : value);
+          $notification.post('\ud83d\udd04 ' + hit.label + ' 凭证已更新', err ? '青龙推送失败：' + err : 'token 轮换，覆盖账号#' + (slotIdx + 1) + '（青龙已同步）', value.length > 24 ? value.slice(0, 24) + '…' : value);
         }
         $done({});
       });
     } else {
       if (notifyOk) {
         $persistentStore.write(String(now), cntKey);
-        $notification.post('\ud83d\udd04 ' + hit.label + ' \u51ed\u8bc1\u5df2\u66f4\u65b0', 'token \u8f6e\u6362\uff0c\u66ff\u6362\u8d26\u53f7#' + oldParts.length, '\u7a0d\u540e\u7531\u5b9a\u65f6\u540c\u6b65\u5151\u5e95\u63a8\u9001\u9752\u9f99');
+        $notification.post('\ud83d\udd04 ' + hit.label + ' 凭证已更新', 'token 轮换，覆盖账号#' + (slotIdx + 1), '稍后由定时同步兜底推送青龙');
       }
       $done({});
     }
@@ -400,8 +408,7 @@ function rotKey(item, v) {
 
   // 真正的新账号：追加存储
   const arr = oldParts.concat([value]);
-  $persistentStore.write(arr.join('@@'), storeKey);
-  $persistentStore.write(String(now), 'QLLAST_' + hit.env);
+  $persistentStore.write(arr.join(LSEP), storeKey);
   const idx2 = arr.length;
   if (pushOk) {
     $persistentStore.write(String(now), 'QLPUSH_' + hit.env);
