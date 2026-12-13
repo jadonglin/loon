@@ -38,6 +38,7 @@ const SEP = {
   'chinaMobile': '&', 'chinaUnicom': '&', 'sfsyUrl': '&', 'hdl': '&', 'huazhu': '&',
   'Keep': '\n', 'SHANGOU_CK': '\n', 'KG_CK': '&', 'MINISO_CK': '&', 'HELLOBIKE_CK': '&', 'WORKBUDDY_TOKEN': '\n',
   'jd_wskey': '\n', 'pdd_apple': '\n',
+  'jrttjsbHeader': '@', 'shuqiCookie': '@', 'GD_Val': '\n', 'WORKBUDDY_CN_TOKEN': '\n', 'jrttjsbUA': '',
   'ZZ_SHYP_TOKEN': '\n', 'ZZ_KANXUE_CK': '\n', 'ZZ_HRT_TOKEN': '\n', 'ZZ_ERKE': '\n',
   'ZZ_WPS_CK': '\n', 'ZZ_TRAE_SID': '\n', 'ZZ_AGENTROUTER': '\n', 'ZZ_ITSK': '\n', 'ZZ_DACHAO': '\n',
 };

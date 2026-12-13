@@ -37,7 +37,8 @@ const MAP = [
   { host: 'gateway.kugou.com',             domains: ['gateway.kugou.com'],                     label: '酷狗概念版', env: 'KG_CK',         sep: '&',  type: 'kugou',   field: '', strip: '', silent: true },
   { host: 'api-saas.miniso.com',           domains: ['api-saas.miniso.com', 'api.multibrands.miniso.com'], label: '名创优品', env: 'MINISO_CK', sep: '&', type: 'miniso', field: '', strip: '' },
   { host: 'api.hellobike.com',             domains: ['api.hellobike.com', 'app.hellobike.com'], label: '哈啰',       env: 'HELLOBIKE_CK',  sep: '&',  type: 'hellobike', field: '', strip: '', silent: true },
-  { host: 'www.codebuddy.cn',              domains: ['codebuddy.cn'],                          label: 'WorkBuddy',  env: 'WORKBUDDY_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
+  { host: 'www.codebuddy.cn',              domains: ['codebuddy.cn'],                          label: 'CodeBuddy',  env: 'WORKBUDDY_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
+  { host: 'www.workbuddy.cn',              domains: ['workbuddy.cn'],                          label: 'WorkBuddy',  env: 'WORKBUDDY_CN_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
   { host: 'kuaishou.com',                  domains: ['api.kuaishou.com', 'www.kuaishou.com', 'nebula.kuaishou.com'], label: '快手极速版', env: 'kuaishouCookie', sep: '&', type: 'cookie_with', need: 'kuaishou.server.web', field: 'Cookie', strip: '', silent: true },
   { host: 'api.m.jd.com',                  domains: ['api.m.jd.com', 'me-api.jd.com', 'wq.jd.com', 'home.mi.jd.com'], label: '京东',       env: 'jd_wskey',      sep: '\n', lsep: '\n', type: 'jdwskey', field: '', strip: '', silent: true },
   { host: 'applecare.pinduoduo.com',       domains: ['applecare.pinduoduo.com', 'mobile.yangkeduo.com', 'shop.pinduoduo.com', 'jinbao.pinduoduo.com'], label: '多多果园', env: 'pdd_apple', sep: '\n', type: 'pdd', field: '', strip: '', silent: true },
@@ -51,6 +52,10 @@ const MAP = [
   { host: 'github.com',                    domains: ['github.com'],                            label: 'AgentRouter', env: 'ZZ_AGENTROUTER', sep: '\n', type: 'cookie_value', need: 'user_session', field: 'Cookie', strip: '', silent: true },
   { host: 'itsk.com',                      domains: ['api.itsk.com', 'www.itsk.com'],          label: 'iTSK论坛',   env: 'ZZ_ITSK',       sep: '\n', type: 'itsk',   field: '', strip: '', silent: true },
   { host: 'aihoge.com',                    domains: ['m.aihoge.com', 'vapp.tmuyun.com'],       label: '大潮',       env: 'ZZ_DACHAO',     sep: '\n', type: 'header', field: 'token', strip: '', silent: true },
+  // —— 2026-12-13 新增：头条极速版 / 书旗小说 / 高德地图 ——
+  { host: 'score_task',                    domains: ['api3-normal-lq.toutiaoapi.com', 'i.snssdk.com', 'api3-normal-c.snssdk.com', 'is.snssdk.com'], label: '头条极速版', env: 'jrttjsbHeader', sep: '@', lsep: '\n', type: 'jrtt', field: '', strip: '', silent: true },
+  { host: 'shuqireader.com',               domains: ['shuqireader.com', 'api-novel.shuqireader.com', 'render.shuqireader.com', 'h5-novel.shuqireader.com'], label: '书旗小说', env: 'shuqiCookie', sep: '@', lsep: '\n', type: 'shuqi', field: '', strip: '', silent: true },
+  { host: 'm5.amap.com',                   domains: ['m5.amap.com', 'm5-zb.amap.com', 'dache.amap.com'], label: '高德地图', env: 'GD_Val', sep: '\n', lsep: '\n', type: 'amap', field: '', strip: '', silent: true },
 ];
 
 const URL_S = typeof $request !== 'undefined' ? $request.url : '';
@@ -186,6 +191,35 @@ function pickValue(item) {
       const uid = h['x-user-id'] || '';
       return tok + (uid ? '##' + uid : '');
     }
+    case 'jrtt': {
+      // 今日头条极速版：luckycat/score_task 域名请求的整段 Cookie + UA（青龙 jrttjsbHeader 只用 Cookie，多账号 @ 分隔）
+      const v = h['cookie'] || '';
+      if (!v) return null;
+      // 未登录态的匿名 Cookie 无 ssid/open_id 关键字段，不收（passguard 是输入组件指纹，匿名也带）
+      if (!/ssid=|open_id=/.test(v)) return null;
+      return v.trim();
+    }
+    case 'shuqi': {
+      // 书旗小说：*.shuqireader.com 登录后任意请求的整段 Cookie，要求含登录态关键字（多账号 @ 分隔）
+      const v = h['cookie'] || '';
+      if (!v) return null;
+      if (!/user_id=|token=|ticket=|sessionid=/i.test(v)) return null;
+      return v.trim();
+    }
+    case 'amap': {
+      // 高德地图：福利中心页 URL/响应里带 userId/sessionid，请求头 cookie 带 sessionid
+      // 优先取 cookie 里的 amapToken/sessionid + URL 里的 userId，拼成上游脚本 GD_Val JSON
+      const v = h['cookie'] || '';
+      const sm = v.match(/(?:^|;\s*)(?:sessionid|session_id|amapToken)=([^;\s]+)/i);
+      const um = URL_S.match(/[?&]userId=([^&\s]+)/) || (BODY || '').match(/"userId"\s*:\s*"([^"]+)"/);
+      const dm = URL_S.match(/[?&]adiu=([^&\s]+)/) || (BODY || '').match(/"adiu"\s*:\s*"([^"]+)"/);
+      if (!sm && !(um && (h['cookie'] || '').length > 40)) return null;
+      if (!sm) return null;
+      const sess = sm[1];
+      const uid = um ? um[1] : '';
+      const adiu = dm ? dm[1] : '';
+      return JSON.stringify({ userId: uid, adiu: adiu, sessionid: sess });
+    }
     case 'erke': {
       // 鸿星尔克：hope.demogic.com 请求头/参数里的 openid/unionid/token -> 存 openid|unionid|token（转换器映射到 erke 节点）
       const q = URL_S.split('?')[1] || '';
@@ -313,6 +347,9 @@ function normalizeValue(item, v) {
   if (item.type === 'hellobike') return v.split('#')[0];      // 哈啰：token 段判重（city/ad 不参与）
   if (item.type === 'jdwskey')  return v.split('@@')[0];      // 京东：pt_pin 判重
   if (item.type === 'pdd')      return v;                     // 多多：PDDAccessToken 本身即身份
+  if (item.type === 'jrtt')     { const m = v.match(/install_id=([^;@]+)/); return m ? m[1] : v; } // 头条极速版：install_id 判重（同安装=同账号位）
+  if (item.type === 'shuqi')    { const m = v.match(/user_id=([^;@]+)/i);   return m ? m[1] : v; } // 书旗：user_id 判重
+  if (item.type === 'amap')     { try { const j = JSON.parse(v); return j.userId || j.sessionid || v; } catch (e) { return v; } } // 高德：userId 判重（sessionid 轮换走槽位覆盖）
   if (item.ident) return identKey(item, v);                   // 配置 ident 正则取稳定段判重（九号 deviceId、京东 pt_pin）
   return v;                                                   // 默认整段值即身份（轮换型 token 完整值比对，known 恒 false，靠 rotation 覆盖）
 }
@@ -341,6 +378,12 @@ function rotKey(item, v) {
     console.log('[QLCapture] \u547d\u4e2d ' + hit.label + ' \u4f46\u672a\u63d0\u53d6\u5230\u51ed\u8bc1 url=' + URL_S.slice(0, 120));
     if (!hit.silent) throttleNotify(hit, '\u8be5\u8bf7\u6c42\u672a\u643a\u5e26/\u672a\u89e3\u6790\u51fa\u51ed\u8bc1\uff0c\u591a\u534a\u662f\u672a\u767b\u5f55');
     return $done({});
+  }
+
+  // 头条极速版：青龙脚本 jrttjsb.js 需要 UA 变量，同请求顺手捕获（iOS 必须用自己的 UA）
+  if (hit.type === 'jrtt') {
+    const ua = (HDRS['User-Agent'] || HDRS['user-agent'] || '').trim();
+    if (ua && $persistentStore.read('QLCK_jrttjsbUA') !== ua) $persistentStore.write(ua, 'QLCK_jrttjsbUA');
   }
 
   const now = Date.now();
