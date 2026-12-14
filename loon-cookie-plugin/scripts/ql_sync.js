@@ -35,6 +35,7 @@ const SEP = {
   'FAMMI_COOKIE': '&', 'ENSHAN_COOKIE': '&', 'YOUDAO_COOKIE': '&', 'IQIYI_COOKIE': '&',
   'NINEBOT': '\n', 'NINEBOT_AUTHORIZATION': '\n', 'NINEBOT_DEVICE_ID': '\n',
   'ddgyToken': '\n', 'meituanCookie': '\n',
+  'ks_ck': '\n', 'pp_token': '&',
   'chinaMobile': '&', 'chinaUnicom': '&', 'sfsyUrl': '&', 'hdl': '&', 'huazhu': '&',
   'Keep': '\n', 'SHANGOU_CK': '\n', 'KG_CK': '&', 'MINISO_CK': '&', 'HELLOBIKE_CK': '&', 'WORKBUDDY_TOKEN': '\n',
   'jd_wskey': '\n', 'pdd_apple': '\n',
@@ -44,10 +45,10 @@ const SEP = {
 };
 
 // 需要拆分的变量：本地合并格式 -> 青龙多个独立变量
-// NINEBOT 本地存 authorization##deviceId（多账号按行分隔），
-// 青龙 ninebot 脚本要求两个独立变量 NINEBOT_AUTHORIZATION / NINEBOT_DEVICE_ID
+// NINEBOT 本地存 authorization##deviceId（多账号 @@ 分隔，与抓包脚本 lsep 一致），
+// 青龙 ninebot 脚本要求两个独立变量 NINEBOT_AUTHORIZATION / NINEBOT_DEVICE_ID（换行分隔）
 const SPLIT_RULES = {
-  'NINEBOT': { localSep: '\n', pairSep: '##', targets: ['NINEBOT_AUTHORIZATION', 'NINEBOT_DEVICE_ID'] },
+  'NINEBOT': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['NINEBOT_AUTHORIZATION', 'NINEBOT_DEVICE_ID'] },
 };
 
 function upsertEnv(cfg, name, value, results, done) {
@@ -103,8 +104,8 @@ function upsertEnv(cfg, name, value, results, done) {
         if (idx === -1) { auths.push(t); devs.push(''); }
         else { auths.push(t.slice(0, idx).trim()); devs.push(t.slice(idx + rule.pairSep.length).trim()); }
       });
-      if (auths.length) pending.push({ name: rule.targets[0], value: auths.join(rule.localSep) });
-      if (devs.some((d) => d)) pending.push({ name: rule.targets[1], value: devs.join(rule.localSep) });
+      if (auths.length) pending.push({ name: rule.targets[0], value: auths.join(rule.sep) });
+      if (devs.some((d) => d)) pending.push({ name: rule.targets[1], value: devs.join(rule.sep) });
       return;
     }
     pending.push({ name: n, value: v });

@@ -39,7 +39,8 @@ const MAP = [
   { host: 'api.hellobike.com',             domains: ['api.hellobike.com', 'app.hellobike.com'], label: '哈啰',       env: 'HELLOBIKE_CK',  sep: '&',  type: 'hellobike', field: '', strip: '', silent: true },
   { host: 'www.codebuddy.cn',              domains: ['codebuddy.cn'],                          label: 'CodeBuddy',  env: 'WORKBUDDY_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
   { host: 'www.workbuddy.cn',              domains: ['workbuddy.cn'],                          label: 'WorkBuddy',  env: 'WORKBUDDY_CN_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
-  { host: 'kuaishou.com',                  domains: ['api.kuaishou.com', 'www.kuaishou.com', 'nebula.kuaishou.com'], label: '快手极速版', env: 'kuaishouCookie', sep: '&', type: 'cookie_with', need: 'kuaishou.server.web', field: 'Cookie', strip: '', silent: true },
+  { host: 'kuaishou.com',                  domains: ['api.kuaishou.com', 'www.kuaishou.com', 'nebula.kuaishou.com'], label: '快手极速版', env: 'ks_ck', sep: '\n', type: 'cookie_with', need: 'kuaishou.server.web', field: 'Cookie', strip: '', silent: true },
+  { host: '4pyun.com',                     domains: ['user-api.4pyun.com', 'api.660pp.com'],   label: 'PP停车',     env: 'pp_token',      sep: '&',  type: 'pppark',  field: '', strip: '', silent: true },
   { host: 'api.m.jd.com',                  domains: ['api.m.jd.com', 'me-api.jd.com', 'wq.jd.com', 'home.mi.jd.com'], label: '京东',       env: 'jd_wskey',      sep: '\n', lsep: '\n', type: 'jdwskey', field: '', strip: '', silent: true },
   { host: 'applecare.pinduoduo.com',       domains: ['applecare.pinduoduo.com', 'mobile.yangkeduo.com', 'shop.pinduoduo.com', 'jinbao.pinduoduo.com'], label: '多多果园', env: 'pdd_apple', sep: '\n', type: 'pdd', field: '', strip: '', silent: true },
   // —— ZaiZaiCat token.json 文件型节点（环境变量 ZZ_* 前缀，由青龙转换器落地到 config/token.json）——
@@ -57,6 +58,12 @@ const MAP = [
   { host: 'shuqireader.com',               domains: ['shuqireader.com', 'api-novel.shuqireader.com', 'render.shuqireader.com', 'h5-novel.shuqireader.com'], label: '书旗小说', env: 'shuqiCookie', sep: '@', lsep: '\n', type: 'shuqi', field: '', strip: '', silent: true },
   { host: 'm5.amap.com',                   domains: ['m5.amap.com', 'm5-zb.amap.com', 'dache.amap.com'], label: '高德地图', env: 'GD_Val', sep: '\n', lsep: '\n', type: 'amap', field: '', strip: '', silent: true },
 ];
+
+// 需要拆分推送的变量：本地合并格式 -> 青龙多个独立变量（与 ql_sync.js 保持一致）
+// NINEBOT 本地存 authorization##deviceId（多账号 @@ 分隔），青龙 ninebot 脚本要求两个独立变量
+const SPLIT_RULES = {
+  'NINEBOT': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['NINEBOT_AUTHORIZATION', 'NINEBOT_DEVICE_ID'] },
+};
 
 const URL_S = typeof $request !== 'undefined' ? $request.url : '';
 const HDRS = typeof $request !== 'undefined' ? $request.headers || {} : {};
@@ -125,6 +132,15 @@ function pickValue(item) {
       // 美团：*.meituan.com 请求头 token 字段（Ag 开头），对应 meituanCookie
       const t = h['token'] || '';
       return (/^Ag/.test(t) ? t : null);
+    }
+    case 'pppark': {
+      // PP停车（4pyun/660pp）：Authorization Bearer JWT + 11 位手机号（URL/body/header 均扫），存 手机号#token（对应 pp_token 格式）
+      const t = (h['authorization'] || h['token'] || '').replace(/^Bearer\s+/i, '').trim();
+      if (!/^eyJ/i.test(t) || t.length < 40) return null; // JWT 形如 eyJhbGci...
+      const src = URL_S + '&' + (BODY || '') + '&' + (h['phone'] || '') + '&' + (h['mobile'] || '');
+      const pm = src.match(/(?:^|[?&"':\s=])(1[3-9]\d{9})(?![\d])/);
+      if (!pm) return null;
+      return pm[1] + '#' + t;
     }
     case 'cookie_value': {
       // 从 Cookie 头里取指定键的值（如中国移动 QWHD_SESSION_TOKEN）
@@ -308,24 +324,49 @@ function pushToQinglong(item, cb) {
   resolveToken(cfg, (tk) => {
     if (!tk) return cb('获取青龙 token 失败（检查凭证）');
     cfg.token = tk;
-    qlRequest(cfg, '/open/envs?searchValue=' + item.env, 'get', null, (e1, r1, d1) => {
-      let list = [];
-      try { list = JSON.parse(d1).data || []; } catch (ex) {}
-      const target = list.find((x) => x.name === item.env);
-      const remoteVal = target ? (target.value || '') : '';
-      const remoteParts = remoteVal ? remoteVal.split(item.sep).filter((s) => s) : [];
-      const localParts = local.split(item.lsep || '@@').filter((s) => s);
-      const remoteIdents = remoteParts.map((s) => normalizeValue(item, s));
-      const add = localParts.filter((s) => remoteIdents.indexOf(normalizeValue(item, s)) === -1);
-      if (!target) {
-        qlRequest(cfg, '/open/envs', 'post', [{ name: item.env, value: localParts.join(item.sep), remarks: 'Loon抓包' }], (e2) => cb(e2 ? '创建变量失败' : null));
-      } else if (add.length === 0) {
-        return cb(null); // 青龙已有全部账号，无需写
-      } else {
-        const merged = remoteParts.concat(add).join(item.sep);
-        qlRequest(cfg, '/open/envs', 'put', { id: target.id, name: item.env, value: merged, remarks: target.remarks || 'Loon抓包' }, (e3) => cb(e3 ? '更新变量失败' : null));
-      }
-    });
+    // 拆分型变量（NINEBOT -> NINEBOT_AUTHORIZATION + NINEBOT_DEVICE_ID）：逐目标 upsert 后回调
+    const rule = SPLIT_RULES[item.env];
+    if (rule) {
+      const auths = [], devs = [];
+      local.split(rule.localSep).filter((s) => s).forEach((line) => {
+        const idx = line.indexOf(rule.pairSep);
+        if (idx === -1) { auths.push(line); devs.push(''); }
+        else { auths.push(line.slice(0, idx).trim()); devs.push(line.slice(idx + rule.pairSep.length).trim()); }
+      });
+      const targets = [];
+      if (auths.length) targets.push({ name: rule.targets[0], value: auths.join(rule.sep) });
+      if (devs.some((d) => d)) targets.push({ name: rule.targets[1], value: devs.join(rule.sep) });
+      if (!targets.length) return cb(null);
+      (function next(i) {
+        if (i >= targets.length) return cb(null);
+        const t = targets[i++];
+        upsertEnvValue(cfg, t.name, t.value, rule.sep, (err) => { if (err) return cb(err); next(i); });
+      })(0);
+      return;
+    }
+    upsertEnvValue(cfg, item.env, local.split(item.lsep || '@@').join(item.sep), item.sep, cb);
+  });
+}
+
+// 按身份键合并 upsert 单个青龙变量（capture 与 sync 共用逻辑）
+function upsertEnvValue(cfg, name, value, sep, cb) {
+  qlRequest(cfg, '/open/envs?searchValue=' + name, 'get', null, (e1, r1, d1) => {
+    let list = [];
+    try { list = JSON.parse(d1).data || []; } catch (ex) {}
+    const target = list.find((x) => x.name === name);
+    const remoteVal = target ? (target.value || '') : '';
+    const remoteParts = remoteVal ? remoteVal.split(sep).filter((s) => s) : [];
+    const localParts = value.split(sep).filter((s) => s);
+    const remoteIdents = remoteParts.map((s) => s.trim());
+    const add = localParts.filter((s) => remoteIdents.indexOf(s.trim()) === -1);
+    if (!target) {
+      qlRequest(cfg, '/open/envs', 'post', [{ name: name, value: localParts.join(sep), remarks: 'Loon抓包' }], (e2) => cb(e2 ? '创建变量失败' : null));
+    } else if (add.length === 0) {
+      return cb(null); // 青龙已有全部账号，无需写
+    } else {
+      const merged = remoteParts.concat(add).join(sep);
+      qlRequest(cfg, '/open/envs', 'put', { id: target.id, name: name, value: merged, remarks: target.remarks || 'Loon抓包' }, (e3) => cb(e3 ? '更新变量失败' : null));
+    }
   });
 }
 
