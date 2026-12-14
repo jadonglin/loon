@@ -39,7 +39,7 @@ const MAP = [
   { host: 'api.hellobike.com',             domains: ['api.hellobike.com', 'app.hellobike.com'], label: '哈啰',       env: 'HELLOBIKE_CK',  sep: '&',  type: 'hellobike', field: '', strip: '', silent: true },
   { host: 'www.codebuddy.cn',              domains: ['codebuddy.cn'],                          label: 'CodeBuddy',  env: 'WORKBUDDY_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
   { host: 'www.workbuddy.cn',              domains: ['workbuddy.cn'],                          label: 'WorkBuddy',  env: 'WORKBUDDY_CN_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
-  { host: 'kuaishou.com',                  domains: ['api.kuaishou.com', 'www.kuaishou.com', 'nebula.kuaishou.com'], label: '快手极速版', env: 'ks_ck', sep: '\n', type: 'cookie_with', need: 'kuaishou.server.web', field: 'Cookie', strip: '', silent: true },
+  { host: 'kuaishou.com',                  domains: ['api.kuaishou.com', 'www.kuaishou.com', 'nebula.kuaishou.com'], label: '快手极速版', env: 'ks_ck', sep: '\n', type: 'ksck', field: 'Cookie', strip: '', silent: true },
   { host: '4pyun.com',                     domains: ['user-api.4pyun.com', 'api.660pp.com'],   label: 'PP停车',     env: 'pp_token',      sep: '&',  type: 'pppark',  field: '', strip: '', silent: true },
   { host: 'api.m.jd.com',                  domains: ['api.m.jd.com', 'me-api.jd.com', 'wq.jd.com', 'home.mi.jd.com'], label: '京东',       env: 'jd_wskey',      sep: '\n', lsep: '\n', type: 'jdwskey', field: '', strip: '', silent: true },
   { host: 'applecare.pinduoduo.com',       domains: ['applecare.pinduoduo.com', 'mobile.yangkeduo.com', 'shop.pinduoduo.com', 'jinbao.pinduoduo.com'], label: '多多果园', env: 'pdd_apple', sep: '\n', type: 'pdd', field: '', strip: '', silent: true },
@@ -127,6 +127,13 @@ function pickValue(item) {
       const um = src.match(/[?&"]uid["\s:="]+([^&"\s,}]+)/);
       if (!tm) return null;
       return (um ? um[1] : 'acc') + '&' + tm[1];
+    }
+    case 'ksck': {
+      // 快手极速版：App 端 Cookie 无 kuaishou.server.web 字段，认 passToken/userId/ud 任一登录态字段
+      const v = h['cookie'] || '';
+      if (!v) return null;
+      if (!/passToken=|userId=\d|(^|;\s*)ud=\d/.test(v)) return null;
+      return v.trim();
     }
     case 'meituan': {
       // 美团：*.meituan.com 请求头 token 字段（Ag 开头），对应 meituanCookie
