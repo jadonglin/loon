@@ -629,6 +629,35 @@ const wechat = new WeChatServer({
 > - `zbs_token` = 业务 token（`X-Dts-Token`），可直接调 `https://www.kozbs.com/demo/wx/*` 接口做排查/手工请求
 > - 若两者都有，脚本仍走 `zbs` + wx_server（token 会自动刷新，不依赖抓包）
 
+### ✅ 植白说实测结论：原版 `zbs.js` 跑不起来，改用直连方案
+
+2026-12-15 排查发现，青龙里「植白说小程序」任务连续 4 天（12/12–12/15）日志都**只有一行**：
+
+```
+🔔植白说小程序,开始!
+```
+
+既没有 `共找到 N 个账号`（`checkEnv` 的输出），也没有 `结束!`（`done()` 的输出）。
+对比同期正常任务：`中通快递` 打印 `未配置 ztkd` → 正常收尾；`zippo会员` 打印 `未找到变量 zippo` → 正常收尾。
+**缺 `结束!` 说明进程被异常中断**，而且 `zbs` / `wx_server_url` / `wx_auth` 三个依赖在青龙里**一个都没配**。
+
+> 结论：`zbs.js` 是 wx_server 中转型脚本（openid → 换 code → 换 token），中转服务没搭就没有任何输出。
+> 好在 `zbs_token` 本身能直接调全部业务接口，**可绕过 wx_server**。
+
+**直连方案**（`zbs_checkin.py`，已部署青龙根目录，任务命令 `task zbs_checkin.py`）：
+
+| 项 | 值 |
+|---|---|
+| 脚本 | `/ql/data/scripts/zbs_checkin.py`（本地副本 `E:\workbuddy\work\zbs_checkin.py`） |
+| 依赖变量 | `zbs_token`（必填）、`ZBS_USER_ID`（可选，默认 653092） |
+| 调用链 | `home/signDay?userId=` 查状态 → 未签则 `home/sign` → `user/getUserIntegral` 复核积分 |
+| 首次实测 | 2026-12-15 积分 **42 → 43**，签到成功 |
+| 巡检日志 | `植白说签到 \| userId=... / 当前积分：43 / 今日已签到，无需重复 / 耗时 1 秒` ✅ |
+
+> 为什么能这样：`X-Dts-Token` 是登录态终态凭证，`userId` 是明文数字ID，两者足以覆盖签到全部接口，
+> 不需要 openid 也不需要 wx_server 换 code。**前提是 token 别过期**——插件已挂 `www.kozbs.com` 自动刷新，
+> 只要偶尔打开一次小程序，`zbs_token` 就会被覆盖成新值。
+
 
 > **多字段合并型**（美的/顾家/instax/健达/海天）：脚本内部是 `ck.split('&')` 或 `split('#')` 取第 0/1/2 段，
 > 所以青龙变量里必须用**指定的连接符**把多段拼起来（插件 `SPLIT_RULES` 的 `joinSep` 已自动处理）。
