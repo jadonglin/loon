@@ -762,6 +762,65 @@ const wechat = new WeChatServer({
 - 用抓包工具导出流量后手工分析，或找现成的"取 CK 脚本"（本青龙已内置 OPPO/龙湖 等取 CK 工具）
 - 改用账号密码登录的脚本（如网上国网、联通），绕开抓 CK
 
+### 插件抓不到东西？先做这三步自助诊断
+
+装了 `loon_ql_cookie.plugin` 却大量抓不到时，按顺序排除，别盲目改规则：
+
+**第 1 步：确认证书真的生效了**
+
+Loon → 设置 → MitM → 确认「MitM 已开启」+「HTTPS 证书已安装」+ iOS 设置里「通用 → 关于本机 → 证书信任设置」已勾选。这一步没做，**所有 HTTPS 请求都不进脚本**，表现为一条通知都收不到。
+
+**第 2 步：开 DEBUG 开关，区分「没进脚本」与「规则没覆盖」**
+
+Loon → 插件 → 参数里新增一条（或直接在持久化里写）：
+
+```
+QL_DEBUG = 1
+```
+
+然后打开目标 App/小程序随便点几下，看两种结果：
+
+| 现象 | 含义 | 下一步 |
+|---|---|---|
+| 连通知都没有 | 请求**根本没进脚本** | 回第 1 步查证书；或确认该域名在 `[MITM] hostname` 里 |
+| 收到「🔍 未命中规则（请求已进脚本）」 | MitM 正常，**规则正则没覆盖这条 URL** | 看通知里的 URL，把该域名/路径补进 MAP 与 MitM |
+| 收到「命中 XXX」但没凭证 | 规则匹配了，但这条请求**没带凭证** | 多半是还没登录，或该页面不发凭证，换个操作路径再试 |
+
+**第 3 步：核对域名是否在 MitM 列表里（最常见的坑）**
+
+Loon 的 `*.smzdm.com` **不匹配** `smzdm.com` 裸域，这是纯字符串后缀匹配，不是 DNS 语义。2026-12-15 审计发现 12 处这种漏洞（`smzdm.com`/`10010.com`/`wo.cn`/`sf-express.com`/`huazhu.com`/`meituan.com`/`meituan.cn`/`4pyun.com`/`kuaishou.com`/`139cm.com`/`taobao.com` 等），已全部补入（MitM 113 → 129）。
+
+自查方法：把你实际要抓的**完整域名**贴进 `[MITM] hostname`，不要只写通配。
+
+### 2026-12-15 已修复的四类结构性问题
+
+插件在同一天做过一次全量审计（`audit_real.js`，用真实 URL 形态逐条验证 72 条规则），修复结果：
+
+| 类别 | 问题 | 条数 | 修法 |
+|---|---|---|---|
+| D | MitM 漏裸域，请求不进脚本 | 12 | 补 `smzdm.com`、`10010.com`、`sf-express.com` 等裸域 |
+| E | 需要 body 但没加 `requires-body=true`，读 `BODY` 恒空 | 7 | 补途虎×2、华住会H5、美的、顾家、健达、塔斯汀 |
+| B | 正则写死接口路径，接口改版即永久失效 | 7 | 携程去掉写死的 `16575`、途虎去掉 `/User/GetMemberSignInInfoAsync` 等 |
+| C | 域名正则与实际域名不符 | 4 | 名创优品 `api-saas`（连字符）≠ `api.saas`（点）；得物去掉 `/api`；恩山去掉 `/forum` |
+
+修复后 **72/72 条规则均能命中真实 URL**。若你自己加新规则，记住两个原则：
+
+1. **URL 正则只写到域名级，不写接口路径**——路径一改就失效，而且很难察觉；
+2. **凡是 pickValue 里读 `BODY` / `RESP_BODY` 的 type，规则必须加 `requires-body=true`**，否则读到的是空串。
+
+### wx_server 中转型脚本（如植白说 zbs.js）为什么抓不到
+
+`zbs.js` 这类脚本的 `zbs` 变量存的是 **openid**，不是 Cookie/Token：
+
+```js
+// wcs.js：getCode(openid) → POST {wx_server_url}/wx/code  body:{appid, openid}  header:{auth}
+// zbs.js : 拿 code → POST https://www.kozbs.com/demo/wx/auth/login_by_weixin  body:{code,userInfo:{},shareUserId:1}
+```
+
+**openid 永远不会出现在任何 HTTP 报文里**——小程序只把一次性的 `code` 发给业务服务器，服务器再拿 code 去微信 `jscode2session` 换 openid，openid 产生在**服务端**。`wx_server` 是你自己部署的私有中转（默认 `http://192.168.31.196:8787`），靠微信开发者工具预先绑定 openid 才能按 openid 换 code。
+
+结论：**这条路 Loon 抓不到，只能自己在 wx_server 扫码绑定**。替代方案是抓登录后的业务 token（如植白说的 `X-Dts-Token`），那才是终点凭证，抓到就能直接调接口——植白说已按此方案落地（第 72 条规则 + `zbs_token` 变量）。
+
 ---
 
 ## 六、如何核对某个任务的准确变量名
