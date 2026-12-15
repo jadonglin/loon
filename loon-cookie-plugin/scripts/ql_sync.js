@@ -56,6 +56,7 @@ const SEP = {
   'zippo': '&', 'Keep': '\n', 'qchyjlb': '\n', 'mpcbh': '\n', 'yshyjlb': '\n',
   'rqtyg': '\n', 'opple_ck': '&', 'ddky': '\n', 'hlyl': '\n', 'yybpc': '\n',
   'chmlck': '\n', 'xinxi': '\n', 'hyjk': '\n',
+  'chery': '&', 'zbs_token': '\n',
 };
 
 // 需要拆分的变量：本地合并格式 -> 青龙多个独立变量
