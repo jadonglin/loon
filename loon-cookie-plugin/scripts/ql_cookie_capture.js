@@ -32,7 +32,7 @@ const MAP = [
   { host: 'sf-express.com',                domains: ['sf-express.com'],                        label: '顺丰速运',   env: 'sfsyUrl',       sep: '&',  type: 'header', field: 'Cookie', strip: '' },
   { host: 'kiwa-tech.com',                 domains: ['superapp-public.kiwa-tech.com'],         label: '海底捞',     env: 'hdl',           sep: '&',  type: 'hdl',     field: '', strip: '' },
   { host: 'huazhu.com',                    domains: ['huazhu.com'],                            label: '华住会',     env: 'huazhu',        sep: '&',  type: 'huazhu',  field: '', strip: '' },
-  { host: 'api.gotokeep.com',              domains: ['api.gotokeep.com'],                      label: 'Keep',       env: 'Keep',          sep: '\n', type: 'header', field: 'authorization', strip: '' },
+  { host: 'api.gotokeep.com',              domains: ['api.gotokeep.com'],                      label: 'Keep',       env: 'Keep',          sep: '\n', type: 'header', field: 'authorization', strip: 'Bearer ' },
   { host: 'waimai-guide.ele.me',           domains: ['waimai-guide.ele.me', 'apppernf.waimai.ele.me', 'h5api.m.taobao.com'], label: '淘宝闪购', env: 'SHANGOU_CK', sep: '\n', type: 'cookie_with', need: 'unb', field: 'Cookie', strip: '', silent: true },
   { host: 'gateway.kugou.com',             domains: ['gateway.kugou.com'],                     label: '酷狗概念版', env: 'KG_CK',         sep: '&',  type: 'kugou',   field: '', strip: '', silent: true },
   { host: 'api-saas.miniso.com',           domains: ['api-saas.miniso.com', 'api.multibrands.miniso.com'], label: '名创优品', env: 'MINISO_CK', sep: '&', type: 'miniso', field: '', strip: '' },
@@ -74,6 +74,43 @@ const MAP = [
   { host: 'wxapi.csair.com',               domains: ['wxapi.csair.com'],                        label: '南方航空',   env: 'CSAIR_CK',      sep: '\n', type: 'cookie_value', need: 'cs1246643sso', field: 'Cookie', strip: '', silent: true },
   // 好奇车生活：channel.cheryfs.cn body 里 accountId
   { host: 'channel.cheryfs.cn',            domains: ['channel.cheryfs.cn'],                     label: '好奇车生活', env: 'hqcsh',         sep: '#',  type: 'bodyparam', field: 'accountId', strip: '', silent: true },
+  // ================= 微信小程序（Mist 系列 ohhh154）=================
+  // 这批脚本头部明确写"抓 xx 域名的 yy 字段"，全部可从 MitM 报文直接采集
+  // 【美的会员】mvip.midea.cn headers 中的 COOKIE(uid/sukey) + ucAccessToken —— 本地存 cookie##token
+  { host: 'mvip.midea.cn',                 domains: ['mvip.midea.cn'],                          label: '美的会员',   env: 'WX_MIDEA',      sep: '\n', type: 'wxmidea',  field: '', strip: '', silent: true },
+  // 【芝宝】wx-center.zippo.com.cn/ 请求头 authorization
+  { host: 'wx-center.zippo.com.cn',        domains: ['wx-center.zippo.com.cn'],                 label: 'Zippo芝宝',   env: 'zippo',        sep: '&',  type: 'header', field: 'authorization', strip: 'Bearer ', silent: true },
+  // 【Keep奖牌】api.gotokeep.com 请求头 Authorization —— 已在文件上方第 35 行有条目（env Keep），此处不重复挂载
+  // 【雀巢会员俱乐部】crm.nestlechinese.com 请求头 Authorization
+  { host: 'crm.nestlechinese.com',         domains: ['crm.nestlechinese.com'],                  label: '雀巢俱乐部', env: 'qchyjlb',      sep: '\n', type: 'header', field: 'authorization', strip: 'Bearer ', silent: true },
+  // 【毛铺草本荟】mpb.jingjiu.com 请求头 authorization
+  { host: 'mpb.jingjiu.com',               domains: ['mpb.jingjiu.com'],                        label: '毛铺草本荟', env: 'mpcbh',        sep: '\n', type: 'header', field: 'authorization', strip: 'Bearer ', silent: true },
+  // 【仰韶会员俱乐部】hy.51pt.top 请求头 Authorization
+  { host: 'hy.51pt.top',                   domains: ['hy.51pt.top'],                            label: '仰韶俱乐部', env: 'yshyjlb',      sep: '\n', type: 'header', field: 'authorization', strip: 'Bearer ', silent: true },
+  // 【日清体验馆】prod-api.nissinfoodium.com.cn 请求头 token
+  { host: 'prod-api.nissinfoodium.com.cn', domains: ['prod-api.nissinfoodium.com.cn'],          label: '日清体验馆', env: 'rqtyg',        sep: '\n', type: 'header', field: 'token', strip: 'Bearer ', silent: true },
+  // 【欧普照明】kfscrm.opple.com 请求头 token
+  { host: 'kfscrm.opple.com',              domains: ['kfscrm.opple.com'],                       label: '欧普照明',   env: 'opple_ck',     sep: '&',  type: 'header', field: 'token', strip: 'Bearer ', silent: true },
+  // 【叮当快药】hapi.ddky.com URL 参数 loginToken
+  { host: 'hapi.ddky.com',                 domains: ['hapi.ddky.com', 'm.ddky.com'],            label: '叮当快药',   env: 'ddky',         sep: '\n', type: 'urlparam', field: 'loginToken', strip: '', silent: true },
+  // 【活力伊利】msmarket.msx.digitalyili.com 请求头 access-token（yili_daily 与 hlyl 共用同域名不同变量名）
+  { host: 'msmarket.msx.digitalyili.com',  domains: ['msmarket.msx.digitalyili.com'],           label: '活力伊利',   env: 'hlyl',         sep: '\n', type: 'header', field: 'access-token', strip: '', silent: true },
+  // 【爷爷不泡茶】webapi.qmai.cn 请求头 qm-user-token
+  { host: 'webapi.qmai.cn',                domains: ['webapi.qmai.cn'],                         label: '爷爷不泡茶', env: 'yybpc',        sep: '\n', type: 'header', field: 'qm-user-token', strip: '', silent: true },
+  // 【顾家家居】mc.kukahome.com identityValue&openid&unionid 三字段 —— 本地存 a##b##c
+  { host: 'mc.kukahome.com',               domains: ['mc.kukahome.com'],                        label: '顾家家居',   env: 'GJJJ',         sep: '\n', type: 'gjjj',    field: '', strip: '', silent: true },
+  // 【富士instax】instax.app.xcxd.net.cn uid&Authorization （脚本读 ck_info[0]=uid, ck_info[1]=Authorization）
+  { host: 'instax.app.xcxd.net.cn',        domains: ['instax.app.xcxd.net.cn'],                 label: '富士instax', env: 'FSINSTAX',     sep: '\n', type: 'fsinstax', field: '', strip: '', silent: true },
+  // 【健达福利社】mole.ferrero.com.cn KUMI-TOKEN&PROJECT-ID（脚本读 ck_info[0]=PROJECT-ID, ck_info[1]=KUMI-TOKEN）
+  { host: 'mole.ferrero.com.cn',           domains: ['mole.ferrero.com.cn'],                    label: '健达福利社', env: 'JDFLS',        sep: '\n', type: 'jdfls',   field: '', strip: '', silent: true },
+  // 【海天美味馆】cmallapi.haday.cn Authorization&uuid
+  { host: 'cmallapi.haday.cn',             domains: ['cmallapi.haday.cn', 'cmallwap.haday.cn'], label: '海天美味馆', env: 'HTMWG',        sep: '\n', type: 'htmwg',   field: '', strip: '', silent: true },
+  // 【长虹智慧家居】hongke.changhong.com 请求头 Token（变量格式 token#备注）
+  { host: 'hongke.changhong.com',          domains: ['hongke.changhong.com'],                   label: '长虹智慧家居', env: 'chmlck',     sep: '\n', type: 'header', field: 'token', strip: '', silent: true },
+  // 【鑫禧】api.xinc818.com 请求头 sso
+  { host: 'api.xinc818.com',               domains: ['api.xinc818.com', 'cdn-api.xinc818.com'], label: '鑫禧',       env: 'xinxi',        sep: '\n', type: 'header', field: 'sso', strip: '', silent: true },
+  // 【荷叶健康】tuan.api.ybm100.com 请求头 token
+  { host: 'tuan.api.ybm100.com',           domains: ['tuan.api.ybm100.com', 'www.heyejk.com'],  label: '荷叶健康',   env: 'hyjk',         sep: '\n', type: 'header', field: 'token', strip: '', silent: true },
 ];
 
 // 需要拆分推送的变量：本地合并格式 -> 青龙多个独立变量（与 ql_sync.js 保持一致）
@@ -86,6 +123,16 @@ const SPLIT_RULES = {
   'TUHU': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['TUHU_TOKEN', 'TUHU_XSTK'] },
   // 网易新闻：本地 headers##body → 青龙 NETEASE_NEWS_COOKIE + NETEASE_NEWS_BODY
   'NETEASE_NEWS': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['NETEASE_NEWS_COOKIE', 'NETEASE_NEWS_BODY'] },
+  // 美的会员：本地 cookie##ucAccessToken（多账号 @@）→ 青龙 wx_midea（单变量 cookie#token，用 # 连接）
+  'WX_MIDEA': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['wx_midea'], joinSep: '#' },
+  // 顾家家居：本地 identityValue##openid##unionid → 青龙 gjjj（单变量 & 连接）
+  'GJJJ': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['gjjj'], joinSep: '&' },
+  // 富士instax：本地 uid##Authorization → 青龙 fsinstax（单变量 uid&Authorization）
+  'FSINSTAX': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['fsinstax'], joinSep: '&' },
+  // 健达福利社：本地 PROJECT-ID##KUMI-TOKEN → 青龙 jdfls（单变量 PROJECT-ID&KUMI-TOKEN）
+  'JDFLS': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['jdfls'], joinSep: '&' },
+  // 海天美味馆：本地 Authorization##uuid → 青龙 htmwg（单变量 Authorization&uuid）
+  'HTMWG': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['htmwg'], joinSep: '&' },
 };
 
 const URL_S = typeof $request !== 'undefined' ? $request.url : '';
@@ -104,7 +151,8 @@ function pickValue(item) {
       let v = h[item.field.toLowerCase()] || '';
       if (!v) return null;
       if (item.type === 'cookie_with' && v.indexOf(item.need) === -1) return null; // 未登录态的匿名 Cookie 不收
-      if (item.strip && v.startsWith(item.strip)) v = v.slice(item.strip.length);
+      // strip 大小写不敏感（服务器常返回 Bearer / bearer 混写，严格 startsWith 会漏剥）
+      if (item.strip && v.toLowerCase().startsWith(item.strip.toLowerCase())) v = v.slice(item.strip.length);
       return v.trim();
     }
     case 'authheader': {
@@ -348,6 +396,64 @@ function pickValue(item) {
       if (LOWURL.indexOf('redirecturl=') === -1 && LOWURL.indexOf('/bridge/jump') === -1) return null;
       return URL_S;
     }
+    // ============ 微信小程序（Mist 系列 ohhh154）共 6 个新解析器 ============
+    case 'urlparam': {
+      // 从 URL 查询串直接取字段（hapi.ddky.com 的 loginToken 只出现在 URL 参数里）
+      const q = URL_S.split('?')[1] || '';
+      const m = q.match(new RegExp('(?:^|&)' + item.field + '=([^&\\s#]+)'));
+      return m && m[1].length > 8 ? decodeURIComponent(m[1]) : null;
+    }
+    case 'wxmidea': {
+      // 美的会员 wx_midea.js：头部要求「headers 中的 COOKIE 只写 uid=xxxx;sukey=yyyy;#headers 中 ucAccessToken 的值」
+      // 本地存 cookie##token，青龙变量 wx_midea 用 # 连接（SPLIT_RULES joinSep '#'）
+      const ck = h['cookie'] || '';
+      if (!ck || ck.indexOf('uid=') === -1 || ck.indexOf('sukey=') === -1) return null;
+      const at = h['ucaccesstoken'] || h['uc-access-token'] || '';
+      if (!at) return null;
+      return ck.trim() + '##' + at.trim();
+    }
+    case 'gjjj': {
+      // 顾家家居 gjjj.js：ck.split('&') -> [0]=identityValue（另有 openid/unionid 备用）
+      // 本地存 identityValue##openid##unionid，青龙变量 gjjj 用 & 连接
+      const idv = h['identityvalue'] || h['identity-value'] || '';
+      if (!idv) return null;
+      const oid = h['openid'] || h['open-id'] || '';
+      const uid = h['unionid'] || h['union-id'] || '';
+      return idv.trim() + '##' + oid.trim() + '##' + uid.trim();
+    }
+    case 'fsinstax': {
+      // 富士instax fsinstax.js：ck.split('&') -> [0]=uid, [1]=Authorization
+      // uid 出现在 URL 路径 /api/user/{uid}/ 或 body 里，Authorization 在请求头
+      const auth = (h['authorization'] || '').replace(/^Bearer\s+/i, '').trim();
+      if (!auth || auth.length < 16) return null;
+      let uid = h['uid'] || h['x-uid'] || '';
+      const um = URL_S.match(/\/user\/(\d{5,})/) || URL_S.match(/[?&]uid=([^&\s]+)/)
+              || (BODY || '').match(/[?&]uid=([^&\s]+)/);
+      if (um) uid = um[1];
+      if (!uid) {
+        try { const j = JSON.parse(BODY || '{}'); if (j.uid) uid = String(j.uid); } catch (e) {}
+      }
+      if (!uid) return null;
+      return uid.trim() + '##' + auth;
+    }
+    case 'jdfls': {
+      // 健达福利社 jdfls.js：ck.split('&') -> [0] 送 PROJECT-ID 头, [1] 送 KUMI-TOKEN 头
+      // 注意头部注释写「KUMI-TOKEN&PROJECT-ID」与代码实际顺序相反，此处按代码实际顺序 [0]=PROJECT-ID
+      const pid = h['project-id'] || '';
+      const kt  = h['kumi-token'] || '';
+      if (!pid || !kt) return null;
+      return pid.trim() + '##' + kt.trim();
+    }
+    case 'htmwg': {
+      // 海天美味馆 htmwg.js：ck.split('&') -> [0]=Authorization, [1]=uuid
+      const auth = (h['authorization'] || '').replace(/^Bearer\s+/i, '').trim();
+      if (!auth || auth.length < 16) return null;
+      let uv = h['uuid'] || h['x-uuid'] || '';
+      const um = URL_S.match(/[?&]uuid=([^&\s]+)/) || (BODY || '').match(/"uuid"\s*:\s*"([A-Za-z0-9_-]{8,})"/);
+      if (um) uv = um[1];
+      if (!uv) return null;
+      return auth + '##' + uv.trim();
+    }
     default: return null;
   }
 }
@@ -391,6 +497,17 @@ function pushToQinglong(item, cb) {
     // 拆分型变量（NINEBOT -> NINEBOT_AUTHORIZATION + NINEBOT_DEVICE_ID）：逐目标 upsert 后回调
     const rule = SPLIT_RULES[item.env];
     if (rule) {
+      // joinSep 模式（单目标多字段）：每个账号的 pairSep 段用 joinSep 拼成一个值，多账号再用 sep 连接
+      // 例：美的 wx_midea -> cookie#ucAccessToken；顾家 gjjj -> identityValue&openid&unionid
+      if (rule.joinSep && rule.targets.length === 1) {
+        const accs = [];
+        local.split(rule.localSep).filter((s) => s).forEach((line) => {
+          const parts = line.split(rule.pairSep).map((x) => x.trim()).filter((x) => x);
+          if (parts.length) accs.push(parts.join(rule.joinSep));
+        });
+        if (!accs.length) return cb(null);
+        return upsertEnvValue(cfg, rule.targets[0], accs.join(rule.sep), rule.sep, cb);
+      }
       const auths = [], devs = [];
       local.split(rule.localSep).filter((s) => s).forEach((line) => {
         const idx = line.indexOf(rule.pairSep);
@@ -455,6 +572,10 @@ function normalizeValue(item, v) {
   if (item.type === 'jrtt')     { const m = v.match(/install_id=([^;@]+)/); return m ? m[1] : v; } // 头条极速版：install_id 判重（同安装=同账号位）
   if (item.type === 'shuqi')    { const m = v.match(/user_id=([^;@]+)/i);   return m ? m[1] : v; } // 书旗：user_id 判重
   if (item.type === 'amap')     { try { const j = JSON.parse(v); return j.userId || j.sessionid || v; } catch (e) { return v; } } // 高德：userId 判重（sessionid 轮换走槽位覆盖）
+  // 小程序多字段（本地 value 里用 ## 分隔）：取每账号唯一的那一段做身份，避免 token 轮换被当成新账号反复追加
+  if (item.type === 'wxmidea')  { const m = v.match(/uid=([^;\s]+)/); return m ? m[1] : v; }   // 美的：Cookie 里的 uid
+  if (item.type === 'jdfls')    { const p = v.split('##'); return p[1] || v; }                   // 健达：KUMI-TOKEN（PROJECT-ID 是全账号共用项目号，不能判重）
+  if (item.type === 'gjjj' || item.type === 'fsinstax' || item.type === 'htmwg') { return v.split('##')[0] || v; } // 顾家 identityValue / instax uid / 海天 Authorization
   if (item.ident) return identKey(item, v);                   // 配置 ident 正则取稳定段判重（九号 deviceId、京东 pt_pin）
   return v;                                                   // 默认整段值即身份（轮换型 token 完整值比对，known 恒 false，靠 rotation 覆盖）
 }

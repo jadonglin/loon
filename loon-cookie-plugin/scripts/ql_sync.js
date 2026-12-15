@@ -47,6 +47,15 @@ const SEP = {
   'TUHU': '\n', 'TUHU_TOKEN': '\n', 'TUHU_XSTK': '\n',
   'NETEASE_NEWS': '\n', 'NETEASE_NEWS_COOKIE': '\n', 'NETEASE_NEWS_BODY': '\n',
   'hzh_url': '\n', 'tasiting': '&', 'lenovo': '&', 'CSAIR_CK': '\n', 'hqcsh': '#',
+  // 2026-12-15 第二批（Mist 系列 ohhh154 小程序头部规则）
+  'WX_MIDEA': '\n', 'wx_midea': '\n',
+  'GJJJ': '\n', 'gjjj': '\n',
+  'FSINSTAX': '\n', 'fsinstax': '\n',
+  'JDFLS': '\n', 'jdfls': '\n',
+  'HTMWG': '\n', 'htmwg': '\n',
+  'zippo': '&', 'Keep': '\n', 'qchyjlb': '\n', 'mpcbh': '\n', 'yshyjlb': '\n',
+  'rqtyg': '\n', 'opple_ck': '&', 'ddky': '\n', 'hlyl': '\n', 'yybpc': '\n',
+  'chmlck': '\n', 'xinxi': '\n', 'hyjk': '\n',
 };
 
 // 需要拆分的变量：本地合并格式 -> 青龙多个独立变量
@@ -57,6 +66,12 @@ const SPLIT_RULES = {
   'CTRIP': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['CTRIP_HEADER', 'CTRIP_BODY'] },
   'TUHU': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['TUHU_TOKEN', 'TUHU_XSTK'] },
   'NETEASE_NEWS': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['NETEASE_NEWS_COOKIE', 'NETEASE_NEWS_BODY'] },
+  // 小程序多字段合并成单变量（joinSep）：本地 a##b[##c] -> 青龙 a<joinSep>b
+  'WX_MIDEA': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['wx_midea'], joinSep: '#' },
+  'GJJJ': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['gjjj'], joinSep: '&' },
+  'FSINSTAX': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['fsinstax'], joinSep: '&' },
+  'JDFLS': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['jdfls'], joinSep: '&' },
+  'HTMWG': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['htmwg'], joinSep: '&' },
 };
 
 function upsertEnv(cfg, name, value, results, done) {
@@ -103,6 +118,18 @@ function upsertEnv(cfg, name, value, results, done) {
     if (!v) return;
     const rule = SPLIT_RULES[n];
     if (rule) {
+      // joinSep 模式（单目标多字段）：每账号的 pairSep 段用 joinSep 拼成一个值，多账号再用 sep 连接
+      if (rule.joinSep && rule.targets.length === 1) {
+        const accs = [];
+        v.split(rule.localSep).forEach((line) => {
+          const t = line.trim();
+          if (!t) return;
+          const parts = t.split(rule.pairSep).map((x) => x.trim()).filter((x) => x);
+          if (parts.length) accs.push(parts.join(rule.joinSep));
+        });
+        if (accs.length) pending.push({ name: rule.targets[0], value: accs.join(rule.sep) });
+        return;
+      }
       // 合并格式拆分：每行 authorization##deviceId -> 两个独立变量
       const auths = [], devs = [];
       v.split(rule.localSep).forEach((line) => {
