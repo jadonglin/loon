@@ -600,9 +600,20 @@ function rotKey(item, v) {
 }
 
 // ---------- 主逻辑 ----------
+// 调试自检：QL_DEBUG=1 时，即使没命中规则也会打印，用于区分
+//   「请求没进脚本（MitM/证书没生效）」 vs 「进了但规则没覆盖这条 URL」
+const DEBUG = ['1', 'true', 'on'].indexOf(($persistentStore.read('QL_DEBUG') || '').toLowerCase()) !== -1;
+
 (function main() {
   const hit = MAP.find((m) => m.domains.some((d) => LOWURL.indexOf(d.toLowerCase()) !== -1));
-  if (!hit) return $done({});
+  if (!hit) {
+    if (DEBUG) {
+      console.log('[QLCapture][DEBUG] 请求已进入脚本但未命中规则 url=' + URL_S.slice(0, 200));
+      $notification.post('\ud83d\udd0d 未命中规则（请求已进脚本）', URL_S.slice(0, 80), '说明 MitM 正常，缺的是规则覆盖');
+    }
+    return $done({});
+  }
+  if (DEBUG) console.log('[QLCapture][DEBUG] 命中 ' + hit.label + ' type=' + hit.type + ' url=' + URL_S.slice(0, 160));
   const value = pickValue(hit);
   if (!value) {
     console.log('[QLCapture] \u547d\u4e2d ' + hit.label + ' \u4f46\u672a\u63d0\u53d6\u5230\u51ed\u8bc1 url=' + URL_S.slice(0, 120));
