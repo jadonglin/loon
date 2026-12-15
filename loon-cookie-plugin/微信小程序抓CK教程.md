@@ -106,6 +106,17 @@ const wechat = new WeChatServer({
 2. 配置两个青龙变量：`wx_server_url`（服务地址）、`wx_auth`（服务鉴权）
 3. 每个小程序的 `openid/账号标识` 存进对应的小写变量（如植白说是 `zbs`）
 
+> ⚠️ **重要：这 159 个脚本 MitM 抓不到 Cookie**
+>
+> 已逐一核对 `smallfawn_QLScriptPublic_main/wxapp/*.js` 共 171 个文件，结论：
+> - **159 个**走上述 `WeChatCodeServer` 中转（`wx_server_url` + `wx_auth`），脚本里 `code` 换 token，**全程不读取任何 Cookie 头**，所以 Loon 抓包抓不到东西；
+> - **仅 1 个**（`wxapp/wx_midea.js` 美的会员）是真 Cookie 型，头部写明"抓 mvip.midea.cn headers 中的 COOKIE 只写 uid=xxx;sukey=yyy;#headers 中 ucAccessToken 的值"——**已集成进插件**（见 §4.1 补充）；
+> - 0 个用 Cookie 的其他 wxapp 脚本。
+>
+> 也就是说：**wxapp 框架类任务，Loon 插件帮不上忙**，你只需要按本节配好 `wx_server_url` / `wx_auth` / 各小程序 openid 即可，不用抓包。
+>
+> 而你能"抓到小程序 Cookie"的来源，是另一批脚本（`yang7758258_ohhh_QL-Script_main/` Mist 系列），它们的脚本头部直接写明了「域名 + 字段」，这批才是可抓的 —— 已全部转成插件规则（17 个新域名，见 §4.1 补充表）。
+
 ### 3.2 抓包获取 openid / 账号标识（每个小程序一次）
 
 | 项目 | 内容 |
@@ -583,6 +594,42 @@ const wechat = new WeChatServer({
 
 > 上面是脚本作者写在源码头部的一手抓包说明（原文摘录），**域名和字段名以此为准**。
 > 完整说明请用 `docker exec qinglong head -60 /ql/data/scripts/<脚本路径>` 查看。
+
+#### 4.1 补充二：已集成进 Loon 插件的 17 个微信小程序域名（2026-12-15 第二批）
+
+以下规则全部来自 `yang7758258_ohhh_QL-Script_main/` 脚本**头部的原文说明**，插件已可直接采集，抓到时自动推送青龙：
+
+| 小程序 | 抓包域名 | 采集字段 | 青龙变量 | 多账号格式 |
+|---|---|---|---|---|
+| 美的会员 | `mvip.midea.cn` | Cookie 的 `uid`+`sukey`，头 `ucAccessToken` | `wx_midea` | `cookie#ucAccessToken` |
+| Zippo芝宝 | `wx-center.zippo.com.cn` | 头 `authorization`（自动剥 Bearer） | `zippo` | `&` 分隔 |
+| 雀巢俱乐部 | `crm.nestlechinese.com` | 头 `authorization` | `qchyjlb` | 换行 |
+| 毛铺草本荟 | `mpb.jingjiu.com` | 头 `authorization` | `mpcbh` | 换行 |
+| 仰韶俱乐部 | `hy.51pt.top` | 头 `authorization` | `yshyjlb` | 换行 |
+| 日清体验馆 | `prod-api.nissinfoodium.com.cn` | 头 `token` | `rqtyg` | 换行 |
+| 欧普照明 | `kfscrm.opple.com` | 头 `token` | `opple_ck` | `&` 分隔 |
+| 叮当快药 | `hapi.ddky.com` / `m.ddky.com` | URL 参数 `loginToken` | `ddky` | 换行 |
+| 活力伊利 | `msmarket.msx.digitalyili.com` | 头 `access-token` | `hlyl` | 换行 |
+| 爷爷不泡茶 | `webapi.qmai.cn` | 头 `qm-user-token` | `yybpc` | 换行 |
+| 顾家家居 | `mc.kukahome.com` | 头 `identityValue` + `openid` + `unionid` | `gjjj` | `identityValue&openid&unionid` |
+| 富士instax | `instax.app.xcxd.net.cn` | URL 路径/body 的 `uid` + 头 `Authorization` | `fsinstax` | `uid&Authorization` |
+| 健达福利社 | `mole.ferrero.com.cn` | 头 `PROJECT-ID` + `KUMI-TOKEN` | `jdfls` | `PROJECT-ID&KUMI-TOKEN` |
+| 海天美味馆 | `cmallapi.haday.cn` / `cmallwap.haday.cn` | 头 `Authorization` + `uuid` | `htmwg` | `Authorization&uuid` |
+| 长虹智慧家居 | `hongke.changhong.com` | 头 `token` | `chmlck` | 换行 |
+| 鑫禧 | `api.xinc818.com` / `cdn-api.xinc818.com` | 头 `sso` | `xinxi` | 换行 |
+| 荷叶健康 | `tuan.api.ybm100.com` / `www.heyejk.com` | 头 `token` | `hyjk` | 换行 |
+
+> **多字段合并型**（美的/顾家/instax/健达/海天）：脚本内部是 `ck.split('&')` 或 `split('#')` 取第 0/1/2 段，
+> 所以青龙变量里必须用**指定的连接符**把多段拼起来（插件 `SPLIT_RULES` 的 `joinSep` 已自动处理）。
+>
+> **手工拼接示例**（青龙 → 环境变量直接粘贴）：
+> - 顾家家居 `gjjj`：`idv_xxx&o1234567...&u1234567...`
+> - 富士instax `fsinstax`：`88812345&Bearer eyJhbGci...`
+> - 健达 `jdfls`：`proj_88&kumi_abc123`  ← 注意 PB 顺序：**PROJECT-ID 在前，KUMI-TOKEN 在后**（与脚本头部注释相反，以代码实际 `ck_info[0]/[1]` 为准）
+> - 海天 `htmwg`：`auth_xxx&uuid_yyy`
+> - 美的 `wx_midea`：`uid=123456;sukey=abcdef#AT-token-xx`
+>
+> **注意**：Keep 奖牌（`api.gotokeep.com`）原本就在插件里（沿用既有 `Keep` 变量），未重复挂载。
 
 ### 4.2 无需抓 CK（账号密码 / 浏览器自动化 / 设备绑定）
 
