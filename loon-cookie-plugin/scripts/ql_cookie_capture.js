@@ -111,6 +111,10 @@ const MAP = [
   { host: 'api.xinc818.com',               domains: ['api.xinc818.com', 'cdn-api.xinc818.com'], label: '鑫禧',       env: 'xinxi',        sep: '\n', type: 'header', field: 'sso', strip: '', silent: true },
   // 【荷叶健康】tuan.api.ybm100.com 请求头 token
   { host: 'tuan.api.ybm100.com',           domains: ['tuan.api.ybm100.com', 'www.heyejk.com'],  label: '荷叶健康',   env: 'hyjk',         sep: '\n', type: 'header', field: 'token', strip: '', silent: true },
+  // 【植白说】www.kozbs.com 请求头 X-Dts-Token（登录后业务 token，非 openid）
+  // ⚠️ 该 token 与 zbs.js 的变量 zbs（openid）不是同一物：zbs 走 wx_server 换 code 再登录拿 token
+  // 所以存到独立变量 zbs_token，不覆盖 zbs；可直接用于接口调用 / 手工排查
+  { host: 'www.kozbs.com',                 domains: ['www.kozbs.com', 'kozbs.com'],             label: '植白说',     env: 'zbs_token',    sep: '\n', type: 'header', field: 'x-dts-token', strip: '', rotKey: '^.{0,6}' },
 ];
 
 // 需要拆分推送的变量：本地合并格式 -> 青龙多个独立变量（与 ql_sync.js 保持一致）
