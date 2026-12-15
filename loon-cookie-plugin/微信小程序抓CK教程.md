@@ -618,6 +618,17 @@ const wechat = new WeChatServer({
 | 长虹智慧家居 | `hongke.changhong.com` | 头 `token` | `chmlck` | 换行 |
 | 鑫禧 | `api.xinc818.com` / `cdn-api.xinc818.com` | 头 `sso` | `xinxi` | 换行 |
 | 荷叶健康 | `tuan.api.ybm100.com` / `www.heyejk.com` | 头 `token` | `hyjk` | 换行 |
+| 植白说 | `www.kozbs.com` / `kozbs.com` | 头 `X-Dts-Token` | `zbs_token` ⚠️ | 换行 |
+
+> ⚠️ **植白说的特殊之处（务必看）**：`zbs.js` 的变量 `zbs` 存的是 **openid**（走 wx_server 换 code 再登录），
+> 而你抓包得到的是**登录成功后的业务 token**（`X-Dts-Token`）。两者**不能混用**——
+> 把 token 塞进 `zbs` 会被当成 openid 送 wx_server，账号直接失败。
+> 所以插件把它单独存进 `zbs_token`（第 72 条规则，2026-12-15 新增）。
+>
+> - `zbs` = openid（小程序 openid，来自 wx_server 绑定），用于自动签到
+> - `zbs_token` = 业务 token（`X-Dts-Token`），可直接调 `https://www.kozbs.com/demo/wx/*` 接口做排查/手工请求
+> - 若两者都有，脚本仍走 `zbs` + wx_server（token 会自动刷新，不依赖抓包）
+
 
 > **多字段合并型**（美的/顾家/instax/健达/海天）：脚本内部是 `ck.split('&')` 或 `split('#')` 取第 0/1/2 段，
 > 所以青龙变量里必须用**指定的连接符**把多段拼起来（插件 `SPLIT_RULES` 的 `joinSep` 已自动处理）。
