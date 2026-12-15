@@ -57,12 +57,35 @@ const MAP = [
   { host: 'score_task',                    domains: ['api3-normal-lq.toutiaoapi.com', 'i.snssdk.com', 'api3-normal-c.snssdk.com', 'is.snssdk.com'], label: '头条极速版', env: 'jrttjsbHeader', sep: '@', lsep: '\n', type: 'jrtt', field: '', strip: '', silent: true },
   { host: 'shuqireader.com',               domains: ['shuqireader.com', 'api-novel.shuqireader.com', 'render.shuqireader.com', 'h5-novel.shuqireader.com'], label: '书旗小说', env: 'shuqiCookie', sep: '@', lsep: '\n', type: 'shuqi', field: '', strip: '', silent: true },
   { host: 'm5.amap.com',                   domains: ['m5.amap.com', 'm5-zb.amap.com', 'dache.amap.com'], label: '高德地图', env: 'GD_Val', sep: '\n', lsep: '\n', type: 'amap', field: '', strip: '', silent: true },
+  // —— 2026-12-15 新增：携程 / 途虎 / 网易新闻 / 华住 / 塔斯汀 / 联想 / 南航 / 好奇车生活 ——
+  // 携程：m.ctrip.com/restapi/soa2/16575/signin 请求整段 headers JSON + body JSON，本地存 headers##body（用 SPLIT_RULES 拆成两个青龙变量）
+  { host: 'm.ctrip.com/restapi/soa2',      domains: ['m.ctrip.com'],                            label: '携程',       env: 'CTRIP',         sep: '\n', type: 'ctrip', field: '', strip: '', silent: true },
+  // 途虎：api.tuhu.cn/User/GetMemberSignInInfoAsync 抓 token，cl-gateway.tuhu.cn 抓 x-s-tk，本地 token##xstk
+  { host: 'api.tuhu.cn/User',              domains: ['api.tuhu.cn', 'cl-gateway.tuhu.cn'],      label: '途虎养车',   env: 'TUHU',          sep: '\n', type: 'tuhu',  field: '', strip: '', silent: true },
+  // 网易新闻：c.m.163.com/uc/api/sign/v2/commit 抓整段 headers JSON + body，本地 headers##body
+  { host: 'c.m.163.com/uc/api/sign',       domains: ['c.m.163.com'],                            label: '网易新闻',   env: 'NETEASE_NEWS',  sep: '\n', type: 'neteasenews', field: '', strip: '', silent: true },
+  // 华住会：hweb-minilogin.huazhu.com/bridge/jump 完整 URL（含 redirectUrl token）
+  { host: 'hweb-minilogin.huazhu.com',     domains: ['hweb-minilogin.huazhu.com'],              label: '华住会H5',   env: 'hzh_url',       sep: '\n', type: 'hzhurl', field: '', strip: '', silent: true },
+  // 塔斯汀：sss-web.tastientech.com/api 请求头 user-token
+  { host: 'sss-web.tastientech.com',       domains: ['sss-web.tastientech.com'],                label: '塔斯汀',     env: 'tasiting',      sep: '&',  type: 'header', field: 'user-token', strip: '', silent: true },
+  // 联想：mmembership.lenovo.com.cn 请求头 accesstoken
+  { host: 'mmembership.lenovo.com.cn',     domains: ['mmembership.lenovo.com.cn'],              label: '联想',       env: 'lenovo',        sep: '&',  type: 'header', field: 'accesstoken', strip: '', silent: true },
+  // 南航：wxapi.csair.com Cookie 里的 cs1246643sso
+  { host: 'wxapi.csair.com',               domains: ['wxapi.csair.com'],                        label: '南方航空',   env: 'CSAIR_CK',      sep: '\n', type: 'cookie_value', need: 'cs1246643sso', field: 'Cookie', strip: '', silent: true },
+  // 好奇车生活：channel.cheryfs.cn body 里 accountId
+  { host: 'channel.cheryfs.cn',            domains: ['channel.cheryfs.cn'],                     label: '好奇车生活', env: 'hqcsh',         sep: '#',  type: 'bodyparam', field: 'accountId', strip: '', silent: true },
 ];
 
 // 需要拆分推送的变量：本地合并格式 -> 青龙多个独立变量（与 ql_sync.js 保持一致）
 // NINEBOT 本地存 authorization##deviceId（多账号 @@ 分隔），青龙 ninebot 脚本要求两个独立变量
 const SPLIT_RULES = {
   'NINEBOT': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['NINEBOT_AUTHORIZATION', 'NINEBOT_DEVICE_ID'] },
+  // 携程：本地 headers##body（多账号 @@）→ 青龙 CTRIP_HEADER + CTRIP_BODY
+  'CTRIP': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['CTRIP_HEADER', 'CTRIP_BODY'] },
+  // 途虎：本地 token##xstk → 青龙 TUHU_TOKEN + TUHU_XSTK
+  'TUHU': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['TUHU_TOKEN', 'TUHU_XSTK'] },
+  // 网易新闻：本地 headers##body → 青龙 NETEASE_NEWS_COOKIE + NETEASE_NEWS_BODY
+  'NETEASE_NEWS': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['NETEASE_NEWS_COOKIE', 'NETEASE_NEWS_BODY'] },
 };
 
 const URL_S = typeof $request !== 'undefined' ? $request.url : '';
@@ -290,6 +313,40 @@ function pickValue(item) {
       const v = h['cookie'] || '';
       if (!v || v.indexOf(item.need) === -1) return null;
       return v.trim();
+    }
+    case 'ctrip': {
+      // 携程：m.ctrip.com/restapi/soa2/16575/signin 抓到 headers JSON + body -> 本地存 headers##body（SPLIT_RULES 拆两个青龙变量）
+      if (LOWURL.indexOf('/restapi/soa2/16575/signin') === -1) return null;
+      if (!BODY || BODY.length < 20) return null;
+      // headers 只留脚本需要的字段（cookie/token/content-type 等）
+      const keepKeys = ['cookie', 'content-type', 'user-agent', 'referer', 'origin', 'accept', 'token', 'authorization', 'x-traceid'];
+      const keep = {};
+      for (const k of keepKeys) { if (h[k]) keep[k] = h[k]; }
+      if (!keep.cookie && !keep.token && !keep.authorization) return null; // 必须至少有一个登录态头
+      return JSON.stringify(keep) + '##' + BODY;
+    }
+    case 'tuhu': {
+      // 途虎养车：api.tuhu.cn 抓 token 头，cl-gateway.tuhu.cn 抓 x-s-tk 头，本地存 token##xstk
+      const t = (h['token'] || h['authorization'] || '').replace(/^Bearer\s+/i, '').trim();
+      const x = h['x-s-tk'] || h['x-stk'] || '';
+      if (!t || t.length < 16) return null;
+      return t + '##' + (x || '');
+    }
+    case 'neteasenews': {
+      // 网易新闻：c.m.163.com/uc/api/sign/v2/commit 抓 headers JSON + body -> 本地存 headers##body
+      if (LOWURL.indexOf('/uc/api/sign/v2/commit') === -1) return null;
+      if (!BODY || BODY.length < 5) return null;
+      const keepKeys = ['cookie', 'content-type', 'user-agent', 'referer', 'origin', 'accept', 'x-nos-sign', 'x-nos-timestamp'];
+      const keep = {};
+      for (const k of keepKeys) { if (h[k]) keep[k] = h[k]; }
+      if (!keep.cookie) return null;
+      return JSON.stringify(keep) + '##' + BODY;
+    }
+    case 'hzhurl': {
+      // 华住会：hweb-minilogin.huazhu.com/bridge/jump 完整 URL（含 redirectUrl token），脚本头注释明确要求"抓完整 url"
+      if (LOWURL.indexOf('hweb-minilogin.huazhu.com') === -1) return null;
+      if (LOWURL.indexOf('redirecturl=') === -1 && LOWURL.indexOf('/bridge/jump') === -1) return null;
+      return URL_S;
     }
     default: return null;
   }

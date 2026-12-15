@@ -137,7 +137,7 @@ const wechat = new WeChatServer({
 | 217 | 影视飓风小程序签到 | `yingshijufeng` | `wx92782ef90ebc836d` | `https://h5.youzan.com` |
 | 216 | 衣城通 | `yichengtong` | `wxc4eaf0fd0c97862f` | `https://api.yctjob.com` |
 | 215 | 优点云创 | `ydyc` | `wx96eb3beaea480465` | `https://youdianyunchuan.weimbo.com/api/ind…` |
-| 214 | 小紫有约签到 | `xzyy` | `wx3db193ecdebd3fea` | `见脚本头部` |
+| 214 | 小紫有约签到 | `xzyy` | `wx3db193ecdebd3fea` | `走 wxapp 框架（wx_server_url 中转，无需业务域名）` |
 | 213 | 小米社区签到 | `xmsq` | `wx240a4a764023c444` | `https://account.xiaomi.com` |
 | 212 | 芯享会签到 | `xinxianghui` | `wx13ce9eedfb50ea1b` | `https://jbl-xxh-api.91dh.com.cn` |
 | 211 | 小铛家 | `xiaodangjia` | `wx7f5bc6f204abc629` | `https://lm.api.sujh.net` |
@@ -162,7 +162,7 @@ const wechat = new WeChatServer({
 | 187 | 天机观签到 | `tjg` | `wx7829675630d0305e` | `https://xcx.tianjiguan.cn` |
 | 185 | 途虎养车签到 | `thyc` | `wx27d20205249c56a3` | `https://cl-gateway.tuhu.cn` |
 | 184 | 同程旅行里程签到 | `tclx_lc` | `wx336dcaf6a1ecf632` | `https://wx.17u.cn` |
-| 183 | 深圳春茧未来荟签到 | `szgc` | `wx6b10d95e92283e1c` | `见脚本头部` |
+| 183 | 深圳春茧未来荟签到 | `szgc` | `wx6b10d95e92283e1c` | `走 wxapp 框架（wx_server_url 中转，无需业务域名）` |
 | 182 | stokke小程序 | `stokke` | `wxe232c36aaca3dc1a` | `https://www.stokkeshop.cn` |
 | 181 | 上美广场签到 | `smgc` | `wx383a677b99e64655` | `https://m.mallcoo.cn` |
 | 180 | 创维会员中心 | `skyworth` | `wxff438d3c60c63fb6` | `https://uc-api.skyallhere.com/miniprogram/…` |
@@ -201,7 +201,7 @@ const wechat = new WeChatServer({
 | 147 | 蜜雪冰城 | `mxbc` | `wx7696c66d2245d107` | `https://mxsa.mxbc.net/api` |
 | 146 | 慕斯小程序签到 | `musi` | `wx03527497c5369a2c` | `https://atom.musiyoujia.com` |
 | 145 | 每天有乐 | `mtyl` | `wxd84920ac8965ee21` | `https://bcportal.app.swirecocacola.com` |
-| 144 | 玛氏宠享会签到 | `mscxh` | `wxd96d7e6249780c6a` | `见脚本头部` |
+| 144 | 玛氏宠享会签到 | `mscxh` | `wxd96d7e6249780c6a` | `走 wxapp 框架（wx_server_url 中转，无需业务域名）` |
 | 143 | 美孚臻享俱乐部签到 | `mobil` | `wx46f9572cac706c22` | `https://www.rewards.mobil.com.cn` |
 | 142 | 米其林会员小程序 | `miqilin` | `wx14413dafd16b9540` | `https://ulp.michelin.com.cn` |
 | 141 | 米萌生活 | `mimengshenghuo` | `wx9939a74ee8a8522a` | `https://shd.luxingiot.com` |
@@ -263,7 +263,7 @@ const wechat = new WeChatServer({
 | 85 | 发发藏宝洞小程序签到 | `fafa` | `wxd15ddc3916302f35` | `https://smp-api.iyouke.com/dtapi` |
 | 84 | 得物种树签到 | `dw` | `wx3c12cdd0ae8b1a7b` | `https://app.dewu.com` |
 | 83 | DT生活签到 | `dtsh` | `wx51a2021dd921f747` | `https://ebeikeapi.ebeck.cn` |
-| 82 | 都市甜心签到 | `dstx` | `wx46abbbcfa7cf571a` | `见脚本头部` |
+| 82 | 都市甜心签到 | `dstx` | `wx46abbbcfa7cf571a` | `走 wxapp 框架（wx_server_url 中转，无需业务域名）` |
 | 81 | 袋鼠妈妈会员商城签到 | `dsmmhy` | `wxb27b46293d405a20` | `https://uic.youzan.com` |
 | 80 | 东风日产签到 | `dfrc` | `wxe3fd49854884240e` | `https://wxapi.dongfeng-nissan.com.cn` |
 | 79 | 巅峰美缝师签到 | `dfmfs` | `wx444ddc3d46767f9d` | `https://api.dfmeifeng.com` |
@@ -302,46 +302,46 @@ const wechat = new WeChatServer({
 
 | cron ID | 任务 | 名称/入口 | 操作 | 检索域名 | 收集字段 | 变量 |
 |---:|---|---|---|---|---|---|
-| 439 | 网上国网签到 | 网上国网签到 | 打开 App→我的/签到页 | `1.1.1.1, github.com` | 见头部 |
+| 439 | 网上国网签到 | 网上国网签到 | 打开 App→我的/签到页 | `1.1.1.1, github.com` | 见上列域名 |
 | 438 | 携程签到 | 携程签到 | 打开对应小程序→完成授权→进会员页 | `m.ctrip.com, raw.githubusercontent.com` | CTRIP_BODY,CTRIP_HEADER |
-| 437 | 网易新闻签到 | 网易新闻签到 | 打开 App→我的/签到页 | `raw.githubusercontent.com` | 见头部 |
+| 437 | 网易新闻签到 | 网易新闻签到 | 打开 App→我的/签到页 | `raw.githubusercontent.com` | 见上列域名 |
 | 436 | 途虎养车签到 | 途虎养车签到 | 打开对应小程序→完成授权→进会员页 | `raw.githubusercontent.com` | TUHU_TOKEN,TUHU_XSTK |
 | 435 | 喜马拉雅极速版签到 | 喜马拉雅极速版签到 | 打开 App→我的/签到页 | `github.com` | SCKEY,TG_BOT_TOKEN,TG_USER_ID,XMLY_SPEED_COOKIE |
-| 426 | ZaiZaiCat凭证转换器(Loon→token.json) | ZaiZaiCat凭证转换器(Loon→token.json) | 打开 App→我的/签到页 | `见脚本头部注释` | 见头部 |
-| 377 | zippo | zippo | 见脚本头部说明 | `见脚本头部注释` | zippo |
+| 426 | ZaiZaiCat凭证转换器(Loon→token.json) | ZaiZaiCat凭证转换器(Loon→token.json) | 打开 App→我的/签到页 | `account.wps.cn, bbs.kanxue.com, personal-act.wps.cn` | 见上列域名 |
+| 377 | zippo | zippo | 抓 servicewechat.com | `servicewechat.com` | zippo |
 | 374 | 活力伊利（签到+抽奖） | 活力伊利（签到+抽奖） | 打开对应小程序→完成授权→进会员页 | `msmarket.msx.digitalyili.com` | QL_DIR |
 | 371 | 中国联通（签到） | 中国联通（签到） | 打开 App→我的/签到页 | `loginhl.10010.com` | QYWX_AM,UNICOM_CK,unicom_device_os,unicom_device_seed |
 | 369 | 中国联通（自动登录） | 中国联通（自动登录） | 打开 App→我的/签到页 | `mirrors.aliyun.com` | ANTICAP_PASS,ANTICAP_URL,ANTICAP_USER,CHROME_PATH |
 | 365 | 顺丰速运+ | 顺丰速运+ | 打开对应小程序→完成授权→进会员页 | `mcs-mimp-web.sf-express.com, servicewechat.com` | DD_BOT_SECRET,DD_BOT_TOKEN,PUSH_PLUS_TOKEN,QYWX_AM |
-| 359 | OPPO 商城（签到） | OPPO 商城（签到） | 打开 App→我的/签到页 | `见脚本头部注释` | QL_DIR |
-| 356 | 欧普照明 | 欧普照明 | 打开 App→我的/签到页 | `kfscrm.opple.com, servicewechat.com` | 见头部 |
+| 359 | OPPO 商城（签到） | OPPO 商城（签到） | 打开 App→我的/签到页 | `（需手动抓包，参考脚本头注释）` | QL_DIR |
+| 356 | 欧普照明 | 欧普照明 | 打开 App→我的/签到页 | `kfscrm.opple.com, servicewechat.com` | 见上列域名 |
 | 351 | 绿地尊享会（签到） | 绿地尊享会（签到） | 打开对应小程序→完成授权→进会员页 | `IP` | LD_CACHE_DIR |
-| 337 | 快手极速版（主站金币） | 快手极速版（主站金币） | 见脚本头部说明 | `127.0.0.1, encourage.kuaishou.com` | 见头部 |
-| 331 | vx海天美味馆 | vx海天美味馆 | 打开对应小程序→完成授权→进会员页 | `见脚本头部注释` | htmwg,zippoCookie |
+| 337 | 快手极速版（主站金币） | 快手极速版（主站金币） | 抓 encourage.kuaishou.com, nebula.kuaishou.com | `127.0.0.1, encourage.kuaishou.com` | 见上列域名 |
+| 331 | vx海天美味馆 | vx海天美味馆 | 打开对应小程序→完成授权→进会员页 | `cmallapi.haday.cn, servicewechat.com` | htmwg,zippoCookie |
 | 330 | vx好奇车生活 | vx好奇车生活 | 打开对应小程序→完成授权→进会员页 | `channel.cheryfs.cn` | hqcsh,zippoCookie |
 | 323 | 南方航空签到 | 南方航空签到 | 打开对应小程序→完成授权→进会员页 | `servicewechat.com, wxapi.csair.com` | QL_DIR |
 | 322 | 中国联通 | 中国联通 | 打开 App→我的/签到页 | `...` | UNICOM_ATTEMPT_COUNT,UNICOM_CLOUD_LOTTERY_ACTIVITY_ID,UNICOM_CLOUD_UPLOAD_FILE,UNICOM_CLOUD_UPLOAD_FILENAME |
-| 317 | 美团 | 美团 | 见脚本头部说明 | `见脚本头部注释` | 见头部 |
-| 279 | Fa米家签到 | Fa米家签到 | 见脚本头部说明 | `club.fnnas.com` | 见头部 |
-| 56 | 硬声 | 硬声 | 打开 App→我的/签到页 | `见脚本头部注释` | 见头部 |
-| 54 | 中国移动云盘 | 中国移动云盘 | 打开 App→我的/签到页 | `github.com` | 见头部 |
-| 53 | 心喜小程序 | 心喜小程序 | 打开对应小程序→完成授权→进会员页 | `见脚本头部注释` | 见头部 |
-| 52 | 蔚来签到 | 蔚来签到 | 打开 App→我的/签到页 | `www.nio.cn` | 见头部 |
-| 51 | 塔斯汀小程序签到 | 塔斯汀小程序签到 | 打开对应小程序→完成授权→进会员页 | `sss-web.tastientech.com` | 见头部 |
-| 46 | 摩托范 | 摩托范 | 打开 App→我的/签到页 | `见脚本头部注释` | 见头部 |
-| 45 | 立乐家会员俱乐部 | 立乐家会员俱乐部 | 打开 App→我的/签到页 | `clubwx.hm.liby.com.cn` | 见头部 |
-| 44 | lenovo联想 | lenovo联想 | 打开 App→我的/签到页 | `mmembership.lenovo.com.cn` | 见头部 |
-| 42 | 荷叶健康小程序 | 荷叶健康小程序 | 打开对应小程序→完成授权→进会员页 | `见脚本头部注释` | HYJK_BROWSE_SECONDS,HYJK_BROWSE_WAIT_PADDING,HYJK_CHANNEL_CODE,HYJK_HTTP_TIMEOUT |
-| 41 | 活力伊利小程序 | 活力伊利小程序 | 打开对应小程序→完成授权→进会员页 | `msmarket.msx.digitalyili.com` | 见头部 |
-| 40 | 海底捞 | 海底捞 | 打开对应小程序→完成授权→进会员页 | `superapp-public.kiwa-tech.com` | 见头部 |
-| 38 | 得物0元抽 | 得物0元抽 | 打开 App→我的/签到页 | `app.dewu.com` | 见头部 |
+| 317 | 美团 | 美团 | 需手动抓包（参考脚本头注释） | `（需手动抓包，参考脚本头注释）` | 见上列域名 |
+| 279 | Fa米家签到 | Fa米家签到 | 抓 club.fnnas.com | `club.fnnas.com` | 见上列域名 |
+| 56 | 硬声 | 硬声 | 打开 App→我的/签到页 | `yingsheng.elecfans.com, ysapi.elecfans.com` | 见上列域名 |
+| 54 | 中国移动云盘 | 中国移动云盘 | 打开 App→我的/签到页 | `github.com` | 见上列域名 |
+| 53 | 心喜小程序 | 心喜小程序 | 打开对应小程序→完成授权→进会员页 | `api.xinc818.com` | 见上列域名 |
+| 52 | 蔚来签到 | 蔚来签到 | 打开 App→我的/签到页 | `www.nio.cn` | 见上列域名 |
+| 51 | 塔斯汀小程序签到 | 塔斯汀小程序签到 | 打开对应小程序→完成授权→进会员页 | `sss-web.tastientech.com` | 见上列域名 |
+| 46 | 摩托范 | 摩托范 | 打开 App→我的/签到页 | `api.58moto.com, jsapi.58moto.com` | 见上列域名 |
+| 45 | 立乐家会员俱乐部 | 立乐家会员俱乐部 | 打开 App→我的/签到页 | `clubwx.hm.liby.com.cn` | 见上列域名 |
+| 44 | lenovo联想 | lenovo联想 | 打开 App→我的/签到页 | `mmembership.lenovo.com.cn` | 见上列域名 |
+| 42 | 荷叶健康小程序 | 荷叶健康小程序 | 打开对应小程序→完成授权→进会员页 | `tuan.api.ybm100.com, www.heyejk.com` | HYJK_BROWSE_SECONDS,HYJK_BROWSE_WAIT_PADDING,HYJK_CHANNEL_CODE,HYJK_HTTP_TIMEOUT |
+| 41 | 活力伊利小程序 | 活力伊利小程序 | 打开对应小程序→完成授权→进会员页 | `msmarket.msx.digitalyili.com` | 见上列域名 |
+| 40 | 海底捞 | 海底捞 | 打开对应小程序→完成授权→进会员页 | `superapp-public.kiwa-tech.com` | 见上列域名 |
+| 38 | 得物0元抽 | 得物0元抽 | 打开 App→我的/签到页 | `app.dewu.com` | 见上列域名 |
 | 35 | 中国联通 | 中国联通 | 打开 App→我的/签到页 | `...` | UNICOM_ATTEMPT_COUNT,UNICOM_CLOUD_LOTTERY_ACTIVITY_ID,UNICOM_CLOUD_UPLOAD_FILE,UNICOM_CLOUD_UPLOAD_FILENAME |
 | 32 | WorkBuddy每日自动签到 | WorkBuddy每日自动签到 | 打开对应小程序→完成授权→进会员页 | `api.day.app, gh-proxy.org` | BARK_URL,DINGTALK_SECRET,DINGTALK_WEBHOOK,PUSHPLUS_TOKEN |
-| 31 | 奇瑞汽车 | 奇瑞汽车 | 打开 App→我的/签到页 | `logintools.smallfawn.top` | 见头部 |
-| 30 | Trae每日自动签到 | Trae每日自动签到 | 见脚本头部说明 | `gh-proxy.org` | APPDATA,PLUSHPLUS_TOKEN,PLUSPLUS_TOKEN,PUSHPLUS_TOKEN |
-| 29 | 长虹智慧家居每日签到 | 长虹智慧家居每日签到 | 打开对应小程序→完成授权→进会员页 | `见脚本头部注释` | 见头部 |
-| 26 | MiniMax Agent网页版每日签到 | MiniMax Agent网页版每日签到 | 见脚本头部说明 | `agent.minimax.cn, agent.minimaxi.com` | MINIMAX_DEBUG,MINIMAX_DRY_RUN,MINIMAX_NOTIFY |
-| 358 | OPPO 商城（登录核心） | OPPO 商城（登录核心） | 见脚本头部说明 | `见脚本头部注释` | OPPO_BROWSER_PROFILE,OPPO_CHROME,OPPO_DEBUG_PORT,OPPO_HEADLESS |
+| 31 | 奇瑞汽车 | 奇瑞汽车 | 打开 App→我的/签到页 | `logintools.smallfawn.top` | 见上列域名 |
+| 30 | Trae每日自动签到 | Trae每日自动签到 | 抓 gh-proxy.org | `gh-proxy.org` | APPDATA,PLUSHPLUS_TOKEN,PLUSPLUS_TOKEN,PUSHPLUS_TOKEN |
+| 29 | 长虹智慧家居每日签到 | 长虹智慧家居每日签到 | 打开对应小程序→完成授权→进会员页 | `hongke.changhong.com` | 见上列域名 |
+| 26 | MiniMax Agent网页版每日签到 | MiniMax Agent网页版每日签到 | 抓 agent.minimax.cn, agent.minimaxi.com, gh-proxy.org | `agent.minimax.cn, agent.minimaxi.com` | MINIMAX_DEBUG,MINIMAX_DRY_RUN,MINIMAX_NOTIFY |
+| 358 | OPPO 商城（登录核心） | OPPO 商城（登录核心） | 需手动抓包（参考脚本头注释） | `（需手动抓包，参考脚本头注释）` | OPPO_BROWSER_PROFILE,OPPO_CHROME,OPPO_DEBUG_PORT,OPPO_HEADLESS |
 | 328 | 龙湖天街（取 Token 工具） | 龙湖天街（取 Token 工具） | 打开对应小程序→完成授权→进会员页 | `127.0.0.1, gw2c-hw-open.longfor.com` | QL_PASS,QL_URL,QL_USER |
 
 #### 4.1 补充：脚本头部的原文抓包说明（域名 + 字段，逐条摘录）
@@ -588,21 +588,21 @@ const wechat = new WeChatServer({
 
 | cron ID | 任务 | Credential 方式 | 需要填的内容 |
 |---:|---|---|---|
-| 439 | 网上国网签到 | 账号密码+短信 | 见脚本头部 / 已有变量 |
-| 316 | 网上国网电费查询 | 账号密码 | 见脚本头部 / 已有变量 |
+| 439 | 网上国网签到 | 账号密码+短信 | 脚本头注释（hostname 见 §3 / §4 表格） / 已有变量 |
+| 316 | 网上国网电费查询 | 账号密码 | 脚本头注释（hostname 见 §3 / §4 表格） / 已有变量 |
 
 ### 4.3 其余独立任务（需按脚本变量名单独抓）
 
 | cron ID | 任务 | 脚本 | 变量名 | 抓包要点（按脚本推断） |
 |---:|---|---|---|---|
-| 434 | 嘉立创签到 | `jlc_sign.py` | 见头部 | 域名: m.jlc.com, sctapi.ftqq.com |
-| 433 | 华住会签到 | `hzh.js` | 见头部 | 域名: github.com, hweb-minilogin.huazhu.com |
+| 434 | 嘉立创签到 | `jlc_sign.py` | 见上列域名 | 域名: m.jlc.com, sctapi.ftqq.com |
+| 433 | 华住会签到 | `hzh.js` | 见上列域名 | 域名: github.com, hweb-minilogin.huazhu.com |
 | 376 | vx爷爷不泡茶 | `yybpc.js` | yybpc | 打开对应App/小程序→我的→抓登录态Cookie/token |
 | 375 | vx仰韶会员俱乐部 | `yshyjlb.js` | yshyjlb | 打开对应App/小程序→我的→抓登录态Cookie/token |
 | 373 | 小天鹅（鹅仔养成） | `xiaotiane_daily.js` | XTE_MODULES,XTE_PASSWORD,XTE_PHONE,XTE_PUSH | 域名: servicewechat.com |
 | 372 | 中国联通（全任务包装器） | `unicom_tasks.py` | UNICOM_CU_SRC,UNICOM_CU_WOREAD,UNICOM_TEST_MODE,chinaUnicomCookie | 打开对应App/小程序→我的→抓登录态Cookie/token |
 | 370 | 中国联通（云盘活动） | `unicom_cmf.py` | UNICOM_CMF_SRC,UNICOM_TEST_MODE,UNICOM_TOKEN_CACHE_PATH,chinaUnicomCookie | 打开对应App/小程序→我的→抓登录态Cookie/token |
-| 367 | 淘宝闪购（免单+幸运星） | `shangou_daily.js` | 见头部 | 打开对应App/小程序→我的→抓登录态Cookie/token |
+| 367 | 淘宝闪购（免单+幸运星） | `shangou_daily.js` | 见上列域名 | 打开对应App/小程序→我的→抓登录态Cookie/token |
 | 363 | vx日清体验馆 | `rqtyg.js` | rqtyg | 打开对应App/小程序→我的→抓登录态Cookie/token |
 | 362 | 雨云（签到） | `rainyun_signin.js` | CHROME_PATH,DISPLAY,PUPPETEER_EXECUTABLE_PATH,RY_CHROME | 域名: api.v2.rainyun.com, app.rainyun.com |
 | 360 | 雀巢会员俱乐部 | `qchyjlb.js` | qchyjlb | 域名: t.me |
@@ -612,43 +612,43 @@ const wechat = new WeChatServer({
 | 350 | 龙湖天街（签到） | `longhu_signin.js` | QL_DIR | 域名: gw2c-hw-open.longfor.com |
 | 339 | 酷狗概念版（提现巡检） | `kugou_withdraw.js` | KG_ALIGN_MAX_WAIT_MS,KG_ALIGN_POST_MS,KG_ONLY_WITHDRAW | 打开对应App/小程序→我的→抓登录态Cookie/token |
 | 338 | 酷狗概念版（任务中心） | `kugou_concept_daily.js` | KG_ONLY_WITHDRAW | 打开对应App/小程序→我的→抓登录态Cookie/token |
-| 336 | 快手极速版（看视频） | `ks_ios_watch.js` | 见头部 | 打开对应App/小程序→我的→抓登录态Cookie/token |
+| 336 | 快手极速版（看视频） | `ks_ios_watch.js` | 见上列域名 | 打开对应App/小程序→我的→抓登录态Cookie/token |
 | 332 | vx健达福利社 | `jdfls.js` | jdfls | 打开对应App/小程序→我的→抓登录态Cookie/token |
 | 327 | 顾家家居 | `gjjj.js` | gjjj | 域名: t.me |
 | 326 | vx富士instax玩拍由我俱乐部 | `fsinstax.js` | fsinstax | 域名: instax.app.xcxd.net.cn |
-| 303 | main.py | `main.py` | 见头部 | 打开对应App/小程序→我的→抓登录态Cookie/token |
-| 302 | main.py | `main.py` | 见头部 | 域名: node.kg.qq.com |
-| 285 | V2EX签到 | `main.py` | 见头部 | 域名: www.v2ex.com |
-| 284 | 有道云笔记签到 | `main.py` | 见头部 | 域名: note.youdao.com |
-| 283 | 小米运动修改步数 | `main.py` | 见头部 | 域名: account.zepp.com, acs.m.taobao.com |
-| 282 | 百度百科签到 | `main.py` | 见头部 | 打开对应App/小程序→我的→抓登录态Cookie/token |
-| 281 | 百度文库签到 | `main.py` | 见头部 | 域名: pan.baidu.com |
-| 280 | 奥拉星签到 | `main.py` | 见头部 | 域名: service.100bt.com, www.100bt.com |
-| 278 | 恩山论坛签到 | `main.py` | 见头部 | 域名: www.right.com.cn |
-| 277 | 什么值得买2 | `main.py` | 见头部 | 域名: user-api.smzdm.com |
-| 276 | i茅台申购 | `main.py` | 见头部 | 域名: itunes.apple.com |
-| 275 | AcFun签到 | `main.py` | 见头部 | 域名: id.app.acfun.cn, www.acfun.cn |
-| 274 | 阿里云盘签到2 | `main.py` | 见头部 | 域名: auth.aliyundrive.com, member.aliyundrive.com |
-| 273 | 哔哩哔哩签到 | `main.py` | 见头部 | 域名: api.bilibili.com, api.live.bilibili.com |
-| 272 | 百度贴吧签到 | `main.py` | 见头部 | 域名: c.tieba.baidu.com, tieba.baidu.com |
-| 271 | 爱奇艺签到 | `main.py` | 见头部 | 域名: act.vip.iqiyi.com, serv.vip.iqiyi.com |
+| 303 | main.py | `main.py` | 见上列域名 | 打开对应App/小程序→我的→抓登录态Cookie/token |
+| 302 | main.py | `main.py` | 见上列域名 | 域名: node.kg.qq.com |
+| 285 | V2EX签到 | `main.py` | 见上列域名 | 域名: www.v2ex.com |
+| 284 | 有道云笔记签到 | `main.py` | 见上列域名 | 域名: note.youdao.com |
+| 283 | 小米运动修改步数 | `main.py` | 见上列域名 | 域名: account.zepp.com, acs.m.taobao.com |
+| 282 | 百度百科签到 | `main.py` | 见上列域名 | 打开对应App/小程序→我的→抓登录态Cookie/token |
+| 281 | 百度文库签到 | `main.py` | 见上列域名 | 域名: pan.baidu.com |
+| 280 | 奥拉星签到 | `main.py` | 见上列域名 | 域名: service.100bt.com, www.100bt.com |
+| 278 | 恩山论坛签到 | `main.py` | 见上列域名 | 域名: www.right.com.cn |
+| 277 | 什么值得买2 | `main.py` | 见上列域名 | 域名: user-api.smzdm.com |
+| 276 | i茅台申购 | `main.py` | 见上列域名 | 域名: itunes.apple.com |
+| 275 | AcFun签到 | `main.py` | 见上列域名 | 域名: id.app.acfun.cn, www.acfun.cn |
+| 274 | 阿里云盘签到2 | `main.py` | 见上列域名 | 域名: auth.aliyundrive.com, member.aliyundrive.com |
+| 273 | 哔哩哔哩签到 | `main.py` | 见上列域名 | 域名: api.bilibili.com, api.live.bilibili.com |
+| 272 | 百度贴吧签到 | `main.py` | 见上列域名 | 域名: c.tieba.baidu.com, tieba.baidu.com |
+| 271 | 爱奇艺签到 | `main.py` | 见上列域名 | 域名: act.vip.iqiyi.com, serv.vip.iqiyi.com |
 | 229 | zhanma.js | `zhanma.js` | zmnlxq | 打开对应App/小程序→我的→抓登录态Cookie/token |
-| 206 | 微信小程序 - 美的会员 | `wx_midea.js` | 见头部 | 域名: github.com, mvip.midea.cn |
-| 200 | wcs.js | `wcs.js` | 见头部 | 打开对应App/小程序→我的→抓登录态Cookie/token |
+| 206 | 微信小程序 - 美的会员 | `wx_midea.js` | 见上列域名 | 域名: github.com, mvip.midea.cn |
+| 200 | wcs.js | `wcs.js` | 见上列域名 | 打开对应App/小程序→我的→抓登录态Cookie/token |
 | 192 | smzdm 全民众测能量值任务 | `smzdm_testing.js` | SMZDM_TASK_TESTING | 域名: github.com, test-api.smzdm.com |
-| 190 | smzdm 每日任务 | `smzdm_task.js` | 见头部 | 域名: github.com, user-api.smzdm.com |
-| 188 | smzdm 抽奖 | `smzdm_lottery.js` | 见头部 | 域名: github.com, m.smzdm.com |
+| 190 | smzdm 每日任务 | `smzdm_task.js` | 见上列域名 | 域名: github.com, user-api.smzdm.com |
+| 188 | smzdm 抽奖 | `smzdm_lottery.js` | 见上列域名 | 域名: github.com, m.smzdm.com |
 | 186 | smzdm 签到 | `smzdm_checkin.js` | SMZDM_DEBUG,SMZDM_SK | 域名: github.com, user-api.smzdm.com |
-| 55 | 益禾堂 | `yht.js` | 见头部 | 打开对应App/小程序→我的→抓登录态Cookie/token |
-| 50 | 顺丰速运日常任务 | `sfsy.py` | 见头部 | 域名: sm.9999.blue |
-| 48 | 统一快乐星球茄皇（五期） | `qiehuang.py` | 见头部 | 域名: farmgames.ioutu.cn |
-| 43 | 快手极速版 | `ksjsb.js` | 见头部 | 打开对应App/小程序→我的→抓登录态Cookie/token |
-| 39 | 鸿星尔克签到 | `erke.py` | 见头部 | 域名: hope.demogic.com, servicewechat.com |
-| 37 | 东方烟草报 | `dfyc.js` | 见头部 | 域名: eapp.eastobacco.com |
-| 36 | 叮当快药 | `ddsy.js` | 见头部 | 域名: hapi.ddky.com, m.ddky.com |
-| 34 | 中国移动APP | `chinaMobile.js` | 见头部 | 域名: wx.10086.cn |
+| 55 | 益禾堂 | `yht.js` | 见上列域名 | 打开对应App/小程序→我的→抓登录态Cookie/token |
+| 50 | 顺丰速运日常任务 | `sfsy.py` | 见上列域名 | 域名: sm.9999.blue |
+| 48 | 统一快乐星球茄皇（五期） | `qiehuang.py` | 见上列域名 | 域名: farmgames.ioutu.cn |
+| 43 | 快手极速版 | `ksjsb.js` | 见上列域名 | 打开对应App/小程序→我的→抓登录态Cookie/token |
+| 39 | 鸿星尔克签到 | `erke.py` | 见上列域名 | 域名: hope.demogic.com, servicewechat.com |
+| 37 | 东方烟草报 | `dfyc.js` | 见上列域名 | 域名: eapp.eastobacco.com |
+| 36 | 叮当快药 | `ddsy.js` | 见上列域名 | 域名: hapi.ddky.com, m.ddky.com |
+| 34 | 中国移动APP | `chinaMobile.js` | 见上列域名 | 域名: wx.10086.cn |
 | 28 | Qoder每日签到 | `ql_qoder_daily.py` | COMPUTERNAME,HOSTNAME,LOCALAPPDATA,QODER_GLOBAL_TOKENS | 域名: gh-proxy.org |
-| 25 | 阿里云盘签到 | `aliyunpan.py` | 见头部 | 域名: api.aliyundrive.com, auth.aliyundrive.com |
+| 25 | 阿里云盘签到 | `aliyunpan.py` | 见上列域名 | 域名: api.aliyundrive.com, auth.aliyundrive.com |
 | 24 | 聚宽社区每日签到 | `ql_joinquant_checkin.py` | BROWSER_CDP_LAUNCH_RETRIES,BROWSER_CDP_PORT,BROWSER_CDP_WAIT_SEC,BROWSER_CHROMIUM_ARGS | 域名: localhost |
 | 23 | 51代理自动签到 | `51dalili.py` | daili51pass,dali51user | 域名: www.51daili.com |
 | 22 | 青龙sendNotify通知修改拦截 | `ql_ModifySendNotify.js` | QL_NOTIFY_ALLOW_WORD,QL_NOTIFY_BAN_WORD,QL_NOTIFY_REPO_WORD,QL_SCRIPTS_DIR | 域名: github.com |
