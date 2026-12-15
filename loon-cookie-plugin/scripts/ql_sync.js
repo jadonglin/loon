@@ -42,6 +42,11 @@ const SEP = {
   'jrttjsbHeader': '@', 'shuqiCookie': '@', 'GD_Val': '\n', 'WORKBUDDY_CN_TOKEN': '\n', 'jrttjsbUA': '',
   'ZZ_SHYP_TOKEN': '\n', 'ZZ_KANXUE_CK': '\n', 'ZZ_HRT_TOKEN': '\n', 'ZZ_ERKE': '\n',
   'ZZ_WPS_CK': '\n', 'ZZ_TRAE_SID': '\n', 'ZZ_AGENTROUTER': '\n', 'ZZ_ITSK': '\n', 'ZZ_DACHAO': '\n',
+  // 2026-12-15 新增（脚本头部原文规则转换）
+  'CTRIP': '\n', 'CTRIP_HEADER': '\n', 'CTRIP_BODY': '\n',
+  'TUHU': '\n', 'TUHU_TOKEN': '\n', 'TUHU_XSTK': '\n',
+  'NETEASE_NEWS': '\n', 'NETEASE_NEWS_COOKIE': '\n', 'NETEASE_NEWS_BODY': '\n',
+  'hzh_url': '\n', 'tasiting': '&', 'lenovo': '&', 'CSAIR_CK': '\n', 'hqcsh': '#',
 };
 
 // 需要拆分的变量：本地合并格式 -> 青龙多个独立变量
@@ -49,6 +54,9 @@ const SEP = {
 // 青龙 ninebot 脚本要求两个独立变量 NINEBOT_AUTHORIZATION / NINEBOT_DEVICE_ID（换行分隔）
 const SPLIT_RULES = {
   'NINEBOT': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['NINEBOT_AUTHORIZATION', 'NINEBOT_DEVICE_ID'] },
+  'CTRIP': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['CTRIP_HEADER', 'CTRIP_BODY'] },
+  'TUHU': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['TUHU_TOKEN', 'TUHU_XSTK'] },
+  'NETEASE_NEWS': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['NETEASE_NEWS_COOKIE', 'NETEASE_NEWS_BODY'] },
 };
 
 function upsertEnv(cfg, name, value, results, done) {
