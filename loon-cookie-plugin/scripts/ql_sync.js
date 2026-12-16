@@ -107,6 +107,53 @@ const LOCAL_SEP = {
 };
 
 // 把本地存储的原始串（按 lsep 分隔）转成青龙变量用的分隔格式
+// Loon 不保证有 atob，手写 base64 解码（仅用于解析 WorkBuddy JWT 的 sub 身份）
+function _b64d(s) {
+  s = String(s || '').replace(/-/g, '+').replace(/_/g, '/').replace(/[^A-Za-z0-9+/=]/g, '');
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  let out = '', i = 0;
+  while (i < s.length) {
+    const e1 = chars.indexOf(s.charAt(i++)), e2 = chars.indexOf(s.charAt(i++)),
+      e3 = chars.indexOf(s.charAt(i++)), e4 = chars.indexOf(s.charAt(i++));
+    if (e1 < 0 || e2 < 0) break;
+    out += String.fromCharCode((e1 << 2) | (e2 >> 4));
+    if (e3 >= 0) {
+      out += String.fromCharCode(((e2 & 15) << 4) | (e3 >> 2));
+      if (e4 >= 0) out += String.fromCharCode(((e3 & 3) << 6) | e4);
+    }
+  }
+  try { return decodeURIComponent(escape(out)); } catch (e) { return out; }
+}
+
+function _jwtPayload(tok) {
+  try {
+    const parts = String(tok || '').split('.');
+    if (parts.length < 2) return null;
+    let seg = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (seg.length % 4) seg += '=';
+    return JSON.parse(_b64d(seg));
+  } catch (e) { return null; }
+}
+
+// 身份键：同账号 token 轮换时覆盖原行（避免青龙里越堆越多），与抓包脚本 normalizeValue 对齐
+function identKeyOf(name, v) {
+  const t = String(v || '').trim();
+  if (name === 'WORKBUDDY_TOKEN' || name === 'WORKBUDDY_CN_TOKEN' || name === 'ZZ_WORKBUDDY') {
+    const i = t.indexOf('##');
+    if (i !== -1) return 'wb:' + t.slice(i + 2);
+    const jp = _jwtPayload(t);
+    if (jp) return 'wb:' + String(jp.sub || jp.preferred_username || t);
+    return t;
+  }
+  if (name === 'WORKBUDDY_REFRESH_TOKEN') {
+    const segs = t.split(':');
+    const at = segs.find((x) => x.indexOf('.') !== -1) || t;
+    const jp = _jwtPayload(at) || {};
+    return 'wb:' + String(jp.sub || segs[0] || t);
+  }
+  return t;
+}
+
 function normalizeLocal(name, v, sep) {
   const lsep = LOCAL_SEP[name] || '@@';
   return String(v || '').split(lsep).map((s) => s.trim()).filter((s) => s).join(sep);
@@ -161,12 +208,19 @@ function upsertEnv(cfg, name, value, results, done) {
       results.push('⏭ ' + name + ' 无变化');
       done();
     } else {
-      // 合并：青龙已有的 + 本地新捕获（按行/分隔符去重合并）
+      // 合并：青龙已有的 + 本地新捕获；按身份键去重，同账号轮换覆盖原行
       const merged = [];
-      target.value.split(sep).concat(value.split(sep)).forEach((s) => {
+      const keys = [];
+      const put = (s) => {
         const t = s.trim();
-        if (t && !/^TO_BE_FILLED$/i.test(t) && !merged.includes(t)) merged.push(t);
-      });
+        if (!t || /^TO_BE_FILLED$/i.test(t)) return;
+        const k = identKeyOf(name, t);
+        const idx = keys.indexOf(k);
+        if (idx === -1) { keys.push(k); merged.push(t); }
+        else merged[idx] = t;
+      };
+      target.value.split(sep).forEach(put);
+      value.split(sep).forEach(put);
       qlRequest(cfg, '/open/envs', 'put', { id: target.id, name, value: merged.join(sep), remarks: target.remarks || 'Loon抓包' }, (e3) => {
         results.push(e3 ? '❌ ' + name + ' 更新失败' : '✅ ' + name + ' 更新（' + merged.length + ' 账号）');
         done();

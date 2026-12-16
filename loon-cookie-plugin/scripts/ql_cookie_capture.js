@@ -826,7 +826,7 @@ function pushToQinglong(item, cb) {
         }
       }
       cb(err);
-    });
+    }, (x) => normalizeValue(item, x));
   });
 }
 
@@ -894,7 +894,7 @@ function pushJsonEnv(cfg, item, local, cb) {
 }
 
 // 按身份键合并 upsert 单个青龙变量（capture 与 sync 共用逻辑）
-function upsertEnvValue(cfg, name, value, sep, cb) {
+function upsertEnvValue(cfg, name, value, sep, cb, identFn) {
   qlRequest(cfg, '/open/envs?searchValue=' + name, 'get', null, (e1, r1, d1) => {
     let list = [];
     try { list = JSON.parse(d1).data || []; } catch (ex) {}
@@ -903,15 +903,30 @@ function upsertEnvValue(cfg, name, value, sep, cb) {
     // 过滤青龙里的占位值（TO_BE_FILLED），否则占位会被当成一个「账号」与新抓到的值叠加
     const remoteParts = remoteVal ? remoteVal.split(sep).filter((s) => s && !/^TO_BE_FILLED$/i.test(s.trim())) : [];
     const localParts = value.split(sep).filter((s) => s);
-    const remoteIdents = remoteParts.map((s) => s.trim());
-    const add = localParts.filter((s) => remoteIdents.indexOf(s.trim()) === -1);
+    // identFn 提供时按「身份键」合并（同账号轮换只覆盖该行，不再无限追加）；
+    // 未提供则退回整值比对（保持老行为，其它 App 不受影响）
+    const keyOf = identFn || ((x) => String(x).trim());
+    const remoteKeys = remoteParts.map(keyOf);
+    const merged = remoteParts.slice();
+    let changed = false;
+    localParts.forEach((s) => {
+      const k = keyOf(s);
+      const i = remoteKeys.indexOf(k);
+      if (i === -1) {
+        remoteKeys.push(k);
+        merged.push(s);
+        changed = true;
+      } else if (String(merged[i]).trim() !== String(s).trim()) {
+        merged[i] = s;   // 同账号新值（token 轮换）→ 覆盖原行
+        changed = true;
+      }
+    });
     if (!target) {
       qlRequest(cfg, '/open/envs', 'post', [{ name: name, value: localParts.join(sep), remarks: 'Loon抓包' }], (e2) => cb(e2 ? '创建变量失败' : null));
-    } else if (add.length === 0) {
-      return cb(null); // 青龙已有全部账号，无需写
+    } else if (!changed) {
+      return cb(null); // 青龙已有全部账号且值一致，无需写
     } else {
-      const merged = remoteParts.concat(add).join(sep);
-      qlRequest(cfg, '/open/envs', 'put', { id: target.id, name: name, value: merged, remarks: target.remarks || 'Loon抓包' }, (e3) => cb(e3 ? '更新变量失败' : null));
+      qlRequest(cfg, '/open/envs', 'put', { id: target.id, name: name, value: merged.join(sep), remarks: target.remarks || 'Loon抓包' }, (e3) => cb(e3 ? '更新变量失败' : null));
     }
   });
 }
