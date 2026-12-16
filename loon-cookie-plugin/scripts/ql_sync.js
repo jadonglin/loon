@@ -39,7 +39,9 @@ const SEP = {
   'chinaMobile': '&', 'chinaUnicom': '&', 'sfsyUrl': '&', 'hdl': '&', 'huazhu': '&',
   'Keep': '\n', 'SHANGOU_CK': '\n', 'KG_CK': '&', 'MINISO_CK': '&', 'HELLOBIKE_CK': '&', 'WORKBUDDY_TOKEN': '\n',
   'jd_wskey': '\n', 'pdd_apple': '\n',
-  'jrttjsbHeader': '@', 'shuqiCookie': '@', 'GD_Val': '\n', 'WORKBUDDY_CN_TOKEN': '\n', 'jrttjsbUA': '',
+  'jrttjsbHeader': '@', 'shuqiCookie': '@', 'GD_Val': '\n', 'WORKBUDDY_CN_TOKEN': '\n', 'jrttjsbUA': '@',
+  // 2026-12-15 第三批（喜马拉雅极速版 / 小豆苗）
+  'XMLY_SPEED_COOKIE': '\n', 'XDM_Header': '@',
   'ZZ_SHYP_TOKEN': '\n', 'ZZ_KANXUE_CK': '\n', 'ZZ_HRT_TOKEN': '\n', 'ZZ_ERKE': '\n',
   'ZZ_WPS_CK': '\n', 'ZZ_TRAE_SID': '\n', 'ZZ_AGENTROUTER': '\n', 'ZZ_ITSK': '\n', 'ZZ_DACHAO': '\n',
   // 2026-12-15 新增（脚本头部原文规则转换）
@@ -95,7 +97,7 @@ function upsertEnv(cfg, name, value, results, done) {
       const merged = [];
       target.value.split(sep).concat(value.split(sep)).forEach((s) => {
         const t = s.trim();
-        if (t && !merged.includes(t)) merged.push(t);
+        if (t && !/^TO_BE_FILLED$/i.test(t) && !merged.includes(t)) merged.push(t);
       });
       qlRequest(cfg, '/open/envs', 'put', { id: target.id, name, value: merged.join(sep), remarks: target.remarks || 'Loon抓包' }, (e3) => {
         results.push(e3 ? '❌ ' + name + ' 更新失败' : '✅ ' + name + ' 更新（' + merged.length + ' 账号）');

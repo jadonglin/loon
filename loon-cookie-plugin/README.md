@@ -28,7 +28,12 @@
 | 爱奇艺 | iqiyi.com | `iqiyi.com` | Cookie 头 | `IQIYI_COOKIE` |
 | 九号出行 | 九号出行 App | `cn-cbu-gateway.ninebot.com` | Authorization 头 + deviceId | `NINEBOT` |
 | 滴滴 | 滴滴出行 App | `game.xiaojukeji.com` | body 中 uid+token | `ddgyToken` |
-| 美团 | 美团 App | `*.meituan.com` | 请求头 token（Ag 开头） | `meituanCookie` |
+| 美团 | 美团 App | `*.meituan.com` / `*.meituan.cn` / `*.meituan.net` | 请求头 token（Ag 开头，也兼容 Cookie 的 token= 与 Authorization） | `meituanCookie` |
+| 今日头条极速版 | 今日头条极速版 App | `*.snssdk.com` / `*.toutiaoapi.com` | 请求头 Cookie（须含 ssid/sessionid/sid_tt/uid_tt/open_id 等登录态） | `jrttjsbHeader`（+ 自动附 `jrttjsbUA`） |
+| 高德地图 | 高德地图 App | `m5.amap.com` / `m5-zb.amap.com` / `dache.amap.com` | **响应体** `content.uid`/`content.adiu` + 请求头 `sessionid` → JSON | `GD_Val` |
+| 喜马拉雅极速版 | 喜马拉雅极速版 App | `*.ximalaya.com` / `*.ximalaya.cn` | 请求头 Cookie（须同时含 `1&_token=` 与 `1&_device=`） | `XMLY_SPEED_COOKIE` |
+| 小豆苗 | 小豆苗 App | `*.yeemiao.com` | 请求头 `token` | `XDM_Header` |
+| 网易新闻 | 网易新闻 App | `c.m.163.com/uc/api/sign/v2/commit` | 请求头 JSON + body（登录态在 `User-tk`/`User-id`，不一定有 Cookie） | `NETEASE_NEWS_COOKIE` + `NETEASE_NEWS_BODY` |
 
 > 九号出行变量格式为 `authorization##deviceId`（`##` 分隔），配套脚本见下方「签到脚本」说明。
 > 网上国网用电查询（state-grid 脚本）用账号密码登录、无需抓包，不经过本插件，直接在青龙配 `WSGW_USERNAME`/`WSGW_PASSWORD`。
@@ -103,3 +108,8 @@ git add loon-cookie-plugin && git commit -m "update loon-cookie-plugin" && git p
 - **推送到青龙失败 401？** token 过期或格式不对。推荐直接填 `client_id:client_secret`，脚本会自动先换 token 再调用。
 - **同一个 App 想抓两个号？** 退出当前账号 → 登录第二个号 → 再刷新一次页面。两次捕获会以 `&` 拼接进同一个变量。
 - **想重新抓？** 直接重新登录一次即可，同账号会自动覆盖更新（不会重复追加）。若要清空本地已捕获数据：Loon → 数据 → 找到 `QLCK_` 开头的 key 删除。
+- **高德抓不到 uid/adiu？** 高德插件的规则必须是 `http-response`（不是 `http-request`）：`sessionid` 在请求头，`uid`/`adiu` 只在响应体里。打开高德 App → 打车 → 福利中心/领券页任意操作一次即可。
+- **头条抓不到？** 打开今日头条极速版 → 我的 → 任务中心（会请求 `luckycat/lite/v1/task/page_data`），登录后随便点两下。插件会同时把 `User-Agent` 抓到 `jrttjsbUA`。
+- **喜马拉雅极速版抓不到？** 需打开 App 进入「极速赚」页面并确保已登录，Cookie 必须同时带 `1&_token` 和 `1&_device` 两个字段，否则青龙脚本会报「cookie填写出错」。
+- **小豆苗抓不到？** 打开小豆苗 App 首页刷新（任意 `dm.yeemiao.com` 请求都带 `token` 头）。注意其 token 每日过期。
+- **网易新闻抓不到？** 进网易新闻 App → 我的 → 签到（触发 `c.m.163.com/uc/api/sign/v2/commit`）。登录态在 `User-tk`/`User-id` 自定义头，插件已不再强制要求 Cookie 头。
