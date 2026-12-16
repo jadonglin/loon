@@ -38,7 +38,7 @@ const SEP = {
   'ks_ck': '\n', 'pp_token': '&',
   'chinaMobile': '&', 'chinaUnicom': '&', 'sfsyUrl': '&', 'hdl': '&', 'huazhu': '&',
   'Keep': '\n', 'SHANGOU_CK': '\n', 'KG_CK': '&', 'MINISO_CK': '&', 'HELLOBIKE_CK': '&', 'WORKBUDDY_TOKEN': '\n',
-  'jd_wskey': '\n', 'pdd_apple': '\n',
+  'JD_WSCK': '&', 'pdd_apple': '\n',
   'jrttjsbHeader': '@', 'shuqiCookie': '@', 'GD_Val': '\n', 'WORKBUDDY_CN_TOKEN': '\n', 'jrttjsbUA': '@',
   // WorkBuddy 刷新响应（手机号:AT:RT）与转换器用的 ZZ_WORKBUDDY（AT##uid##RT）
   'WORKBUDDY_REFRESH_TOKEN': '\n', 'ZZ_WORKBUDDY': '\n',
@@ -100,7 +100,7 @@ const SPLIT_RULES = {
 
 // 本地持久化里多账号的分隔符（与抓包脚本 MAP 的 lsep 一致；未列出的默认 @@）
 const LOCAL_SEP = {
-  'jrttjsbHeader': '\n', 'shuqiCookie': '\n', 'GD_Val': '\n', 'XDM_Header': '\n', 'jd_wskey': '\n',
+  'jrttjsbHeader': '\n', 'shuqiCookie': '\n', 'GD_Val': '\n', 'XDM_Header': '\n', 'JD_WSCK': '\n',
   // 2026-12-16 P0 批次：抓包脚本里 lsep 为 \n 的变量
   'cfmoto_data': '\n', 'aliyunWeb_data': '\n', 'ningji_data': '\n', 'HISENSE_CPS': '\n',
   'hifini_KEY': '\n', 'BILI_COMICS_CHECKIN': '\n', 'JHSH': '\n', 'aeon_data': '\n', 'wdzhsy_token': '\n',
@@ -165,6 +165,11 @@ function identKeyOf(name, v) {
   if (name === 'pp_token') {
     const seg = t.split('#');
     return seg[0] ? 'pp:' + seg[0] : t;
+  }
+  // 京东 JD_WSCK：pin=xxx;wskey=yyy; 按 pin 判重（旧 jd_wskey 的 pt_pin@@pt_key 也按 @@ 前段判重）
+  if (name === 'JD_WSCK') {
+    const m = t.match(/pin=([^;]+)/);
+    return m ? 'jd:' + m[1] : t;
   }
   // 星星充电：jwt,userId,wxopenId —— xxcd.js 脚本只支持单账号（split(',') 取 3 段），永远只保留 1 槽
   if (name === 'HISENSE_CPS') {

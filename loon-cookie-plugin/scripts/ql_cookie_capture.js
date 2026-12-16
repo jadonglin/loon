@@ -48,7 +48,9 @@ const MAP = [
   { host: 'www.workbuddy.cn',              domains: ['workbuddy.cn'],                          label: 'WorkBuddy',  env: 'WORKBUDDY_CN_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
   { host: 'kuaishou.com',                  domains: ['api.kuaishou.com', 'www.kuaishou.com', 'nebula.kuaishou.com'], label: '快手极速版', env: 'ks_ck', sep: '\n', type: 'ksck', field: 'Cookie', strip: '', silent: true },
   { host: '4pyun.com',                     domains: ['user-api.4pyun.com', 'api.660pp.com'],   label: 'PP停车',     env: 'pp_token',      sep: '&',  type: 'pppark',  field: '', strip: '', silent: true },
-  { host: 'api.m.jd.com',                  domains: ['api.m.jd.com', 'me-api.jd.com', 'wq.jd.com', 'home.mi.jd.com'], label: '京东',       env: 'jd_wskey',      sep: '\n', lsep: '\n', type: 'jdwskey', field: '', strip: '', silent: true },
+  // 京东：抓登录态 Cookie 里的 wskey（App 登录/切换账号请求头）→ 写 JD_WSCK（pin=xxx;wskey=yyy; 多账号 & 分隔），
+  // 由青龙 cron「wskey转换」(Zy143L_wskey_main/wskey.py) 消费并自动换出 JD_COOKIE（旧 jd_wskey 无人消费，已弃用）
+  { host: 'api.m.jd.com',                  domains: ['api.m.jd.com', 'me-api.jd.com', 'wq.jd.com', 'home.mi.jd.com', 'im-x.jd.com', 'plogin.m.jd.com', 'un.m.jd.com'], label: '京东',       env: 'JD_WSCK',      sep: '&', lsep: '\n', type: 'jdwskey', field: '', strip: '', silent: true },
   { host: 'applecare.pinduoduo.com',       domains: ['applecare.pinduoduo.com', 'mobile.yangkeduo.com', 'shop.pinduoduo.com', 'jinbao.pinduoduo.com'], label: '多多果园', env: 'pdd_apple', sep: '\n', type: 'pdd', field: '', strip: '', silent: true },
   // —— ZaiZaiCat token.json 文件型节点（环境变量 ZZ_* 前缀，由青龙转换器落地到 config/token.json）——
   { host: 'ypmedia.cn',                    domains: ['app.ypmedia.cn', 'mall-api.shmedia.tech'], label: '上海杨浦', env: 'ZZ_SHYP_TOKEN', sep: '\n', type: 'header', field: 'token', strip: '', silent: true },
@@ -179,6 +181,32 @@ const URL_S = typeof $request !== 'undefined' ? $request.url : '';
 const HDRS = typeof $request !== 'undefined' ? $request.headers || {} : {};
 const BODY = typeof $request !== 'undefined' ? ($request.body || '') : '';
 const RESP_BODY = (typeof $response !== 'undefined' && $response && $response.body) ? $response.body : '';
+const RESP_HDRS = (typeof $response !== 'undefined' && $response && $response.headers) ? $response.headers : {};
+
+// 京东专用：登录成功那一下 wskey 只在响应 Set-Cookie 里返回（请求 Cookie 里还没有），
+// 一并在「请求 Cookie」和「响应 Set-Cookie」里找 wskey + pin（两处任一命中即可）
+function jdCookieSources() {
+  const out = [];
+  const hq = lowerKeys(HDRS);
+  if (hq['cookie']) out.push(hq['cookie']);
+  if (RESP_HDRS && Object.keys(RESP_HDRS).length) {
+    const hr = lowerKeys(RESP_HDRS);
+    let sc = hr['set-cookie'];
+    if (Array.isArray(sc)) sc = sc.join('\n');
+    if (sc) out.push(String(sc));
+  }
+  return out;
+}
+
+// 从 Cookie/Set-Cookie 串里取某个键的值（容忍每个 Set-Cookie 行用 ; 或 , 或 \n 分隔）
+function jdCookieField(src, names) {
+  for (let i = 0; i < names.length; i++) {
+    const re = new RegExp('(?:^|[;,\\n\\s])' + names[i] + '=([^;,\\s]+)', 'i');
+    const m = src.match(re);
+    if (m && m[1]) return m[1];
+  }
+  return '';
+}
 const LOWURL = URL_S.toLowerCase();
 
 function lowerKeys(o) { const r = {}; for (const k in o) r[k.toLowerCase()] = o[k]; return r; }
@@ -513,14 +541,22 @@ function pickValue(item) {
       return m && m[1].length > 10 ? m[1] : null;
     }
     case 'jdwskey': {
-      // 京东：Cookie 里的 pt_key + pt_pin -> 存 pt_pin@@pt_key（青龙 jd_wskey 脚本格式），身份键取 pt_pin
-      const v = h['cookie'] || '';
-      if (!v) return null;
-      const km = v.match(/(?:^|;\s*)pt_key=([^;\s]+)/);
-      const pm = v.match(/(?:^|;\s*)pt_pin=([^;\s]+)/);
-      if (!km || !km[1] || km[1] === 'AppOpenID' || km[1].length < 20) return null;
-      const pin = pm ? decodeURIComponent(pm[1]) : 'unknown';
-      return pin + '@@' + km[1];
+      // 京东：只认登录态 Cookie 里的 wskey（AAJ 开头的长效串），产出 pin=<pt_pin>;wskey=<wskey>;
+      // 该串会作为请求头 cookie 直接打 api.m.jd.com/client.action 换 pt_key（见 wskey.py getToken）
+      // 来源两处：① 请求 Cookie（已登录后的日常请求）② 响应 Set-Cookie（登录成功那一下）
+      // 注意：纯 pt_key 响应（浏览商品等匿名/半登录请求）不提，免得脏值污染 JD_WSCK；
+      // 旧逻辑提取的 pt_pin@@pt_key 写 jd_wskey 无任何脚本消费，已弃用
+      const srcs = jdCookieSources();
+      let ws = '', pin = '';
+      for (let i = 0; i < srcs.length; i++) {
+        if (!ws) ws = jdCookieField(srcs[i], ['wskey']);
+        if (!pin) pin = jdCookieField(srcs[i], ['pt_pin', 'pin']);
+        if (ws && pin) break;
+      }
+      if (!ws || ws.length < 20 || !pin) return null;
+      pin = decodeURIComponent(pin).replace(/[;\s]/g, '');
+      if (!pin) return null;
+      return 'pin=' + pin + ';wskey=' + ws + ';';
     }
     case 'pdd': {
       // 多多果园：Cookie 里的 PDDAccessToken，身份键取 PDDAccessToken 本身
@@ -989,7 +1025,11 @@ function normalizeValue(item, v) {
   if (item.type === 'hellobike') return v.split('#')[0];      // 哈啰：token 段判重（city/ad 不参与）
   if (item.type === 'moto')     return v.split('#')[1] || v;  // 摩托范：token#uid，按 uid 判重（同账号换 token 覆盖原槽）
   if (item.type === 'pppark')   return v.split('#')[0] || v;  // PP停车：手机号#token，按手机号判重
-  if (item.type === 'jdwskey')  return v.split('@@')[0];      // 京东：pt_pin 判重
+  if (item.type === 'jdwskey')  {                              // 京东：pin=xxx;wskey=yyy; 按 pin 判重（兼容旧 @@ 格式）
+    const m = v.match(/pin=([^;]+)/);
+    if (m) return m[1];
+    return v.split('@@')[0];
+  }
   if (item.type === 'pdd')      return v;                     // 多多：PDDAccessToken 本身即身份
   if (item.type === 'jrtt')     { const m = v.match(/install_id=([^;@]+)/); return m ? m[1] : v; } // 头条极速版：install_id 判重（同安装=同账号位）
   if (item.type === 'shuqi')    { const m = v.match(/user_id=([^;@]+)/i);   return m ? m[1] : v; } // 书旗：user_id 判重
