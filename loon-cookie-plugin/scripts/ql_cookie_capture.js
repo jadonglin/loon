@@ -51,7 +51,8 @@ const MAP = [
   { host: '4pyun.com',                     domains: ['user-api.4pyun.com', 'api.660pp.com'],   label: 'PP停车',     env: 'pp_token',      sep: '&',  type: 'pppark',  field: '', strip: '', silent: true },
   // 京东：抓登录态 Cookie 里的 wskey（App 登录/切换账号请求头）→ 写 JD_WSCK（pin=xxx;wskey=yyy; 多账号 & 分隔），
   // 由青龙 cron「wskey转换」(Zy143L_wskey_main/wskey.py) 消费并自动换出 JD_COOKIE（旧 jd_wskey 无人消费，已弃用）
-  { host: 'api.m.jd.com',                  domains: ['api.m.jd.com', 'me-api.jd.com', 'wq.jd.com', 'home.mi.jd.com', 'im-x.jd.com', 'plogin.m.jd.com', 'un.m.jd.com'], label: '京东',       env: 'JD_WSCK',      sep: '&', lsep: '\n', type: 'jdwskey', field: '', strip: '', silent: true },
+  // domains 覆盖 JD App 实际会带登录 Cookie 的域名；sh.jd.com 只认登录回调路径 /d（整域抓会把其他页面也触发）
+  { host: 'api.m.jd.com',                  domains: ['api.m.jd.com', 'me-api.jd.com', 'wq.jd.com', 'home.mi.jd.com', 'im-x.jd.com', 'plogin.m.jd.com', 'un.m.jd.com', 'blackhole.m.jd.com', 'seq.jd.com', 'gia.jd.com', 'gias.jd.com', 'jra.jd.com', 'sso.jd.com', 'sh.jd.com/d'], label: '京东',       env: 'JD_WSCK',      sep: '&', lsep: '\n', type: 'jdwskey', field: '', strip: '', silent: true },
   { host: 'applecare.pinduoduo.com',       domains: ['applecare.pinduoduo.com', 'mobile.yangkeduo.com', 'shop.pinduoduo.com', 'jinbao.pinduoduo.com'], label: '多多果园', env: 'pdd_apple', sep: '\n', type: 'pdd', field: '', strip: '', silent: true },
   // —— ZaiZaiCat token.json 文件型节点（环境变量 ZZ_* 前缀，由青龙转换器落地到 config/token.json）——
   { host: 'ypmedia.cn',                    domains: ['app.ypmedia.cn', 'mall-api.shmedia.tech'], label: '上海杨浦', env: 'ZZ_SHYP_TOKEN', sep: '\n', type: 'header', field: 'token', strip: '', silent: true },
@@ -189,27 +190,86 @@ const RESP_HDRS = (typeof $response !== 'undefined' && $response && $response.he
 
 // 京东专用：登录成功那一下 wskey 只在响应 Set-Cookie 里返回（请求 Cookie 里还没有），
 // 一并在「请求 Cookie」和「响应 Set-Cookie」里找 wskey + pin（两处任一命中即可）
-function jdCookieSources() {
+// 京东 App 走 HTTP/2 时会把 Cookie 拆成十几个同名头（cookie: a=1 / cookie: b=2 ... 或数组 / cookie#1..#N），
+// 有的代理把同名头合并成 ", " 或换行；这里把所有 cookie* 头（含分片键）全部聚合，绝不会只看到第一个分片
+function jdHeaderPick(obj, base) {
   const out = [];
-  const hq = lowerKeys(HDRS);
-  if (hq['cookie']) out.push(hq['cookie']);
-  if (RESP_HDRS && Object.keys(RESP_HDRS).length) {
-    const hr = lowerKeys(RESP_HDRS);
-    let sc = hr['set-cookie'];
-    if (Array.isArray(sc)) sc = sc.join('\n');
-    if (sc) out.push(String(sc));
+  if (!obj) return out;
+  for (const k in obj) {
+    const lk = String(k).toLowerCase();
+    if (lk !== base && lk.indexOf(base + '#') !== 0) continue;   // cookie / cookie#1 / cookie#2
+    const v = obj[k];
+    if (v === undefined || v === null || v === '') continue;
+    if (Array.isArray(v)) v.forEach((x) => { if (x !== undefined && x !== null && x !== '') out.push(String(x)); });
+    else out.push(String(v));
   }
   return out;
 }
 
-// 从 Cookie/Set-Cookie 串里取某个键的值（容忍每个 Set-Cookie 行用 ; 或 , 或 \n 分隔）
+function jdCookieSources() {
+  const out = [];
+  const reqParts = [];
+  jdHeaderPick(HDRS, 'cookie').forEach((s) => {
+    s.split(/\r?\n/).forEach((x) => { if (x.trim()) reqParts.push(x.trim()); });
+  });
+  if (reqParts.length) out.push(reqParts.join('; '));
+  // 登录成功那一下 wskey 可能只在响应 Set-Cookie 里返回
+  const respParts = [];
+  jdHeaderPick(RESP_HDRS, 'set-cookie').forEach((s) => {
+    s.split(/\r?\n/).forEach((x) => { if (x.trim()) respParts.push(x.trim()); });
+  });
+  if (respParts.length) out.push(respParts.join('; '));
+  return out;
+}
+
+// 从 Cookie/Set-Cookie 串里取某个键的值（容忍每个 Set-Cookie 行用 ; 或 , 或 \n 分隔；值里允许 % 编码与空格外字符）
 function jdCookieField(src, names) {
+  const s = String(src || '');
   for (let i = 0; i < names.length; i++) {
-    const re = new RegExp('(?:^|[;,\\n\\s])' + names[i] + '=([^;,\\s]+)', 'i');
-    const m = src.match(re);
-    if (m && m[1]) return m[1];
+    const re = new RegExp('(?:^|[;,])\\s*' + names[i] + '=([^;,]+)', 'i');
+    const m = s.match(re);
+    if (m && m[1]) {
+      const v = String(m[1]).trim();
+      if (v) return v;
+    }
   }
   return '';
+}
+
+// 京东 pin 记忆：pin（pt_pin）与 wskey 常分属不同请求，且 netDiag 之类探针会塞 pt_pin=unitRouterTest 占位值。
+// 规则：① 只有带 pt_key / wskey 的真实凭据请求才允许写入记忆；② 12 小时过期；③ 30 分钟内的重复写落盘节流。
+const JD_PIN_KEY = 'QLJD_PIN';
+const JD_PIN_TTL = 12 * 60 * 60 * 1000;
+const JD_PIN_JUNK = /^(unitRouterTest|unknown|test|null|undefined)$/i;
+
+function jdDecodePin(raw) {
+  let p = String(raw || '').trim();
+  try { p = decodeURIComponent(p); } catch (e) {}
+  p = p.replace(/[;\s"']/g, '');
+  if (!p || JD_PIN_JUNK.test(p)) return '';
+  return p;
+}
+
+function jdReadPinMem() {
+  try {
+    const raw = $persistentStore.read(JD_PIN_KEY) || '';
+    if (!raw) return '';
+    const j = JSON.parse(raw);
+    if (!j || !j.p) return '';
+    if (Date.now() - (j.t || 0) > JD_PIN_TTL) return '';
+    return jdDecodePin(j.p);
+  } catch (e) { return ''; }
+}
+
+function jdWritePinMem(pin) {
+  const p = jdDecodePin(pin);
+  if (!p) return;
+  try {
+    const raw = $persistentStore.read(JD_PIN_KEY) || '';
+    const j = raw ? JSON.parse(raw) : null;
+    if (j && j.p === p && Date.now() - (j.t || 0) < 30 * 60 * 1000) return;
+    $persistentStore.write(JSON.stringify({ p: p, t: Date.now() }), JD_PIN_KEY);
+  } catch (e) {}
 }
 const LOWURL = URL_S.toLowerCase();
 
@@ -554,15 +614,25 @@ function pickValue(item) {
       // 注意：纯 pt_key 响应（浏览商品等匿名/半登录请求）不提，免得脏值污染 JD_WSCK；
       // 旧逻辑提取的 pt_pin@@pt_key 写 jd_wskey 无任何脚本消费，已弃用
       const srcs = jdCookieSources();
-      let ws = '', pin = '';
+      let ws = '', pin = '', anyCred = false;
       for (let i = 0; i < srcs.length; i++) {
         if (!ws) ws = jdCookieField(srcs[i], ['wskey']);
-        if (!pin) pin = jdCookieField(srcs[i], ['pt_pin', 'pin']);
+        // pin 候选顺序：pt_pin -> pin -> pwdt_id
+        if (!pin) pin = jdCookieField(srcs[i], ['pt_pin', 'pin', 'pwdt_id']);
+        if (jdCookieField(srcs[i], ['pt_key']) || ws) anyCred = true;
         if (ws && pin) break;
       }
-      if (!ws || ws.length < 20 || !pin) return null;
-      pin = decodeURIComponent(pin).replace(/[;\s]/g, '');
+      // pin 与 wskey 常分属不同请求：本次缺 pin 时回填最近一次「带真实凭据」的请求所记忆的 pin
+      if (ws && !pin) pin = jdReadPinMem();
+      if (!ws || ws.length < 16 || !pin) {
+        // 即便没抓到 wskey，只要这次带真实凭据就顺手刷新 pin 记忆（供下一次只带 wskey 的请求用）
+        if (anyCred && pin) jdWritePinMem(pin);
+        return null;
+      }
+      pin = jdDecodePin(pin);
       if (!pin) return null;
+      // 仅在请求确实带真实凭据时刷新记忆，避免 netDiag 之类探针的占位 pt_pin 污染
+      jdWritePinMem(pin);
       return 'pin=' + pin + ';wskey=' + ws + ';';
     }
     case 'pdd': {
@@ -823,11 +893,19 @@ function pickValue(item) {
 }
 
 function getCfg() {
-  // Loon 插件参数（#!input 声明）直接以参数名为 key 写入持久化，直接读同名 key
-  // 兼容旧版 QL_QLURL/QL_QLTOKEN
+  // 参数来源优先级：① Loon 插件 [Argument]（脚本以 $argument 对象收到）
+  // ② 同名为 key 的持久化 ③ 旧版 QL_QLURL / QL_QLTOKEN
+  const arg = (typeof $argument === 'object' && $argument) ? $argument : {};
+  const a = (typeof $argument === 'string') ? $argument : '';
+  const kv = {};
+  if (a) { a.split('&').forEach(function (p) { const i = p.indexOf('='); if (i > 0) kv[p.slice(0, i)] = p.slice(i + 1); }); }
+  const rd = function (k, old) {
+    const v = arg[k] !== undefined && arg[k] !== null ? String(arg[k]) : (kv[k] !== undefined ? kv[k] : '');
+    return v || $persistentStore.read(k) || (old ? $persistentStore.read(old) : '') || '';
+  };
   return {
-    url: ($persistentStore.read('ql_url') || $persistentStore.read('QL_QLURL') || '').replace(/\/+$/, ''),
-    token: $persistentStore.read('ql_token') || $persistentStore.read('QL_QLTOKEN') || '',
+    url: rd('ql_url', 'QL_QLURL').replace(/\/+$/, ''),
+    token: rd('ql_token', 'QL_QLTOKEN'),
   };
 }
 

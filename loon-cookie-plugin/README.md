@@ -54,11 +54,14 @@
 
 ## 三、安装步骤
 
-1. **Loon → 配置 → 插件 → 安装插件**，粘贴 `loon_ql_cookie.plugin` 全文（或填你的 GitHub raw 链接）。
+1. **Loon → 配置 → 插件 → 安装插件**，填下面的远程地址（推荐，更新自动生效）；也可以直接粘贴 `.plugin` 全文：
+   - 主版本（脚本走 GitHub raw）：`https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/loon_ql_cookie.plugin`
+   - CDN 版（脚本走 jsDelivr，**raw 连不上时用这个**）：`https://fastly.jsdelivr.net/gh/jadonglin/loon@master/loon-cookie-plugin/loon_ql_cookie.cdn.plugin`
+   - 两版只差脚本下载地址，功能完全一致。
 2. **填写参数（关键步骤）**：安装完成后，在插件列表里**点击插件名称**进入插件详情页 →「**参数**」区域会显示 `ql_url`、`ql_token` 两项 → 点击填写：
    - `ql_url`：青龙地址，如 `http://192.168.2.10:5700`（**不要带末尾斜杠**）
    - `ql_token`：青龙 OpenAPI 凭证。青龙面板 → 系统设置 → 应用凭证 → 新建应用，权限勾选「环境变量」，把 `client_id:client_secret` 拼接填入（脚本会自动换 token，无需手动换）
-   - **找不到参数入口？** 参数不在插件列表页，要点进插件**详情页**才显示。若仍看不到「参数」区域，先删除旧版插件再重新安装一次（本次更新把参数声明从无效的 `[Argument]` 段改成了 Loon 标准的 `#!input` 头部声明，旧版本不会生成参数 UI）。
+   - **找不到参数入口？** 参数不在插件列表页，要点进插件**详情页**才显示。参数由插件里的 `[Argument]` 段声明（Loon 官方标准语法，Build 733+），字符串 `ql_url`/`ql_token` 通过每条 Script 规则的 `argument={ql_url,ql_token}` 传给脚本，脚本再从 `$argument` 读取（读不到会回退到 `$persistentStore` 的同名 key，兼容旧版）。若看不到「参数」区域，请删除旧插件后重新安装一次（旧版本把参数声明写成了 `#!input`，Loon 不识别，参数输入框不会出现）。
 3. **Loon → 配置 → MitM**：确认已安装并信任 Loon CA 证书，且「SSL解密主机名」包含插件里的 `hostname` 列表（插件安装时会自动追加）。iOS 15+ 需在 设置 → 通用 → 关于本机 → 证书信任设置 里手动开启对 Loon CA 的完全信任。
 4. 重启 Loon（或重载配置）。
 
@@ -87,7 +90,8 @@
 
 ```
 loon/loon-cookie-plugin/
-├── loon_ql_cookie.plugin          # 主插件（http-request/response 重写 + cron + #!input 参数声明）
+├── loon_ql_cookie.plugin          # 主插件（http-request/response 重写 + cron + [Argument] 参数声明，脚本走 raw）
+├── loon_ql_cookie.cdn.plugin      # CDN 版插件（同上，脚本走 fastly.jsdelivr.net）
 ├── scripts/
 │   ├── ql_cookie_capture.js       # 抓包脚本：域名匹配 → 提取 → 存持久化 → 即时推青龙
 │   └── ql_sync.js                 # 定时兜底同步：全量读持久化 → 批量 upsert 青龙环境变量
@@ -105,8 +109,9 @@ git add loon-cookie-plugin && git commit -m "update loon-cookie-plugin" && git p
 
 插件内脚本地址已全部指向 `jadonglin/loon` 仓库 master 分支，推送后即可安装。
 
-发布后，插件安装链接用 raw 地址：
-`https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/loon_ql_cookie.plugin`
+发布后，插件安装链接：
+- raw：`https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/loon_ql_cookie.plugin`
+- CDN：`https://fastly.jsdelivr.net/gh/jadonglin/loon@master/loon-cookie-plugin/loon_ql_cookie.cdn.plugin`（raw 被墙/超时用这个）
 
 ## 八、安全提醒
 
@@ -125,3 +130,13 @@ git add loon-cookie-plugin && git commit -m "update loon-cookie-plugin" && git p
 - **喜马拉雅极速版抓不到？** 需打开 App 进入「极速赚」页面并确保已登录，Cookie 必须同时带 `1&_token` 和 `1&_device` 两个字段，否则青龙脚本会报「cookie填写出错」。
 - **小豆苗抓不到？** 打开小豆苗 App 首页刷新（任意 `dm.yeemiao.com` 请求都带 `token` 头）。注意其 token 每日过期。
 - **网易新闻抓不到？** 进网易新闻 App → 我的 → 签到（触发 `c.m.163.com/uc/api/sign/v2/commit`）。登录态在 `User-tk`/`User-id` 自定义头，插件已不再强制要求 Cookie 头。
+
+### 全部抓不到任何 Cookie？按顺序自查
+
+1. **确认是最新版插件**：插件详情页看描述，或重装一次（规则里的脚本地址带 `?v=nomiss18` 指纹，版本不对说明还是旧插件）。
+2. **Loon 三个总开关**：插件开关为开启；配置页顶部「全局代理」不是直连；**Profile（配置）页的 `Script` 开关为开**（关了任何脚本都不执行）。
+3. **MitM 生效**：MitM 开关已开、Loon CA 证书已安装且在 iOS「证书信任设置」里完全信任、「SSL 解密主机名」包含 `hostname` 列表。
+4. **没走 QUIC/HTTP3**：App 用 HTTP/3 时 Loon 看不到明文，可关闭 App 的 QUIC 或换用代理节点重试。
+5. **脚本拉不下来**：raw.githubusercontent.com 在你网络下可能超时。用 CDN 版插件（安装链接见「安装步骤」）；或在 Loon → 配置 → 脚本，手动打开一条远程脚本看能否下载。
+6. **改完插件必须重载配置**，并杀掉 App 重新登录一次（旧连接/旧进程不会重新过 Loon）。
+7. **还不行就看日志**：Loon → 调试/日志，搜索 `ql_cookie_capture` 或 `未命中规则`，把报错内容发出来定位。

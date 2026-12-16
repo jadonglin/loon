@@ -1,175 +1,178 @@
 #!name = 青龙Cookie自动抓取
-#!desc = 抓取89个App/网站的Cookie/Token并自动推送青龙面板。安装后点击本插件 → 参数，填入 ql_url（青龙地址）与 ql_token（client_id:client_secret）。支持：移动云盘/烟草报/北京现代/夸克/得物/摩托范/蔚来/滴滴/美团/中国移动/联通/顺丰/海底捞/华住/Keep/淘宝闪购/酷狗/名创优品/哈啰/快手极速版/PP停车/京东/多多果园/CodeBuddy/WorkBuddy/头条极速版/书旗小说/高德地图/上海杨浦/看雪/华润通/鸿星尔克/WPS/Trae/AgentRouter/iTSK/大潮/360/smzdm/V2EX/飞牛/恩山/有道/爱奇艺/九号/携程/途虎养车/网易新闻/华住会H5/塔斯汀/联想/南方航空/好奇车生活/美的会员/Zippo/雀巢/毛铺/仰韶/日清/欧普/叮当快药/活力伊利/爷爷不泡茶/顾家/instax/健达/海天/长虹/鑫禧/荷叶健康/植白说（共18个新微信小程序域名，脚本头部自带抓包规则；Keep 复用既有域名）。其中9个文件型节点推送ZZ_*变量，由青龙转换器落地token.json。头条签到变量jrttjsbHeader（需配UA），高德签到变量GD_Val（高德规则为 http-response，uid/adiu 取自响应体）。喜马拉雅极速版XMLY_SPEED_COOKIE、小豆苗XDM_Header。途虎 TUHU_TOKEN 为 JSON 数组、极氪/星星/携程/九号/Aeon 等为新签到脚本变量名；网易新闻推送双变量；美的/顾家/instax/健达/海天为「多字段合并成单变量」（详见脚本SPLIT_RULES 的 joinSep）。当前版本 v20261216-app16（脚本缓存指纹?v=nomiss16；2026-12-16 按 24 个新签到脚本源码对齐抓包变量：①批量改名对齐新 bump — 摩托范 MOTO_TOKEN、蔚来 WEILAI_TOKEN（| 前备注）、奇瑞 fmz200_chery_account、爱奇艺 IQIYI_COOKIES、九号 NINEBOT_ACCOUNTS（每行 `Authorization|device_id`，原 token##deviceId 组合，不再剥 Bearer）、携程 CTRIP_AUTH（改抓请求体 head.auth，不再要求 signin/checkin 与 cookie 头）、途虎 TUHU_TOKEN（JSON 数组，按 token 去重合并）、Zippo ZIPPO_ACCOUNTS（保留 Bearer）、春风 CFMOTO_COOKIE（整段 Cookie，原 JSON 数组弃用）、极氪 ZEEKR_TOKEN（每行 Bearer、整域抓）、星星 startoken（Authorization 原样、整域抓）；②新增 3 个抓包：起点阅读 QIDIAN_ACCOUNTS（QDSign|Cookie）、雪佛兰 CHEVROLET_ACCOUNTS（头 cpctoken）、OPPO商城 OPPOSHOP_ACCOUNTS（UA|Cookie）；③ql_sync.js 同步删除旧变量名（mtf/weilai/chery/IQIYI_COOKIE/NINEBOT*/zippo/CTRIP*/TUHU*/cfmoto_data/zeekr_val/HISENSE_CPS）避免再生成废变量；④MitM 补 druidv6.if.qidian.com / ctwx.sgmlink.com / hd.opposhop.cn / store.oppo.com；2026-12-16 修复京东抓不到 wskey：App 登录态 Cookie 的 wskey=AAJ… 单独提取，产出 pin=<pt_pin>;wskey=<wskey>; 写入青龙 JD_WSCK（& 分隔，由 Zy143L 的 wskey转换 cron 消费并自动换 JD_COOKIE；旧逻辑只提 pt_key 写 jd_wskey，无人消费故从未生效）；MitM/规则补 im-x/plogin.m/un.m.jd.com；2026-12-16 修复（按 7 个签到脚本源码对齐抓包）：2026-12-16 修复（按 7 个签到脚本源码对齐抓包）：摩托范 uid 改从 form body(uid=)/URL/请求头/响应体多路提取，并把 jsapi.58moto.com 纳入抓取（旧逻辑在 header token + body uid= 形态下 uid 取空，产出 token#）；PP停车 token 支持 rest_api_token 头，手机号在请求里取不到时从 JWT payload 取稳定 key（旧逻辑强制 11 位手机号，whoami 只有 Authorization 永不命中）；携程放宽写死的 16575/signin 路径并保留全部请求头（旧白名单会丢掉自定义鉴权头），且要求 body 可 JSON.parse；星星充电固定单槽（脚本 split 逗号只支持单账号）；春风/永旺/柠季核对与脚本一致未改；2026-12-16 修复：夸克 COOKIE_QUARK 抓包值必须写成 url=<整段URL> 才被 quark.py 解析（并按 dn 判重单槽）、柠季 MAP 字段名 jsonMode/identKey 修正、ql_sync 身份键新增 夸克dn/摩托范uid/PP停车手机号/星星userId、摩托范按 uid 去重；新增 WorkBuddy 续期抓取：刷新响应取 AT+RT 写 WORKBUDDY_REFRESH_TOKEN，AT 只留 typ=Bearer 真令牌）；2026-12-16 新增 P0 12 个（春风摩托/阿里云社区/柠季/吉利/沃尔沃/极氪/星星充电/hifini/哔哩哔哩漫画/建行生活/永旺/万达智慧商业，JSON 型用同值合并，建行生活推 JHSH_BODY+JHSH_LOGIN_INFO）
+#!desc = 抓取89个App/网站Cookie/Token并自动推送青龙面板。安装后在插件参数里填写 ql_url（青龙地址）与 ql_token（client_id:client_secret）。
 #!author = jadonglin
 #!homepage = https://github.com/jadonglin/loon/tree/master/loon-cookie-plugin
-#!input = ql_url
-#!input = ql_token
+
+[Argument]
+# 青龙面板地址与凭证（client_id:client_secret 或 OpenAPI token）
+ql_url = input,"",type=string,tag=青龙地址,desc=如 http://192.168.2.10:5700 不带末尾斜杠
+ql_token = input,"",type=string,tag=青龙凭证,desc=client_id:client_secret 或 OpenAPI token
 
 [Script]
 # —— App 类 ——
-http-request https:\/\/(caiyun\.feinno\.com|139cm\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=移动云盘, requires-body=true, enabled=true
-http-request https:\/\/eapp\.eastobacco\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=东方烟草报, requires-body=true, enabled=true
+http-request https:\/\/(caiyun\.feinno\.com|139cm\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=移动云盘, requires-body=true
+http-request https:\/\/eapp\.eastobacco\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=东方烟草报, requires-body=true
 # 北京现代：App 实际 API 走 bluemembers（蓝会员）网关
-http-request https:\/\/(bm2-api\.bluemembers\.com\.cn|app\.beijing-hyundai\.com\.cn) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=北京现代, enabled=true
-http-request https:\/\/drive-m\.quark\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=夸克网盘, enabled=true
-http-request https:\/\/app\.dewu\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=得物, enabled=true
+http-request https:\/\/(bm2-api\.bluemembers\.com\.cn|app\.beijing-hyundai\.com\.cn) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=北京现代
+http-request https:\/\/drive-m\.quark\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=夸克网盘
+http-request https:\/\/app\.dewu\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=得物
 # 摩托范：api.58moto.com（header token + body uid=）与 jsapi.58moto.com（body token=&uid=）都可抓到 token#uid
-http-request https:\/\/(api|jsapi)\.58moto\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=摩托范, requires-body=true, enabled=true
-http-request https:\/\/(app\.nio\.com|www\.nio\.cn) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=蔚来, enabled=true
+http-request https:\/\/(api|jsapi)\.58moto\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=摩托范, requires-body=true
+http-request https:\/\/(app\.nio\.com|www\.nio\.cn) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=蔚来
 # 奇瑞：access_token 在登录响应里，必须用 http-response
-http-response https:\/\/uaa2c\.chery\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=奇瑞, requires-body=true, enabled=true
+http-response https:\/\/uaa2c\.chery\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=奇瑞, requires-body=true
 
 # —— 网页类 ——
-http-request https:\/\/bbs\.360\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=360社区, enabled=true
-http-request https:\/\/([a-z0-9-]+\.)?smzdm\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=什么值得买, enabled=true
-http-request https:\/\/www\.v2ex\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=V2EX, enabled=true
-http-request https:\/\/www\.fnnas\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=飞牛社区, enabled=true
-http-request https:\/\/www\.right\.com\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=恩山论坛, enabled=true
-http-request https:\/\/note\.youdao\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=有道云, enabled=true
-http-request https:\/\/www\.iqiyi\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=爱奇艺, enabled=true
+http-request https:\/\/bbs\.360\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=360社区
+http-request https:\/\/([a-z0-9-]+\.)?smzdm\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=什么值得买
+http-request https:\/\/www\.v2ex\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=V2EX
+http-request https:\/\/www\.fnnas\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=飞牛社区
+http-request https:\/\/www\.right\.com\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=恩山论坛
+http-request https:\/\/note\.youdao\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=有道云
+http-request https:\/\/www\.iqiyi\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=爱奇艺
 
 # —— 新增：九号 / 滴滴 / 美团 ——
-http-request https:\/\/cn-cbu-gateway\.ninebot\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=九号出行, requires-body=true, enabled=true
-http-request https:\/\/game\.xiaojukeji\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=滴滴, requires-body=true, enabled=true
-http-request https:\/\/([a-z0-9-]+\.)*meituan\.(com|cn|net) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=美团, enabled=true
+http-request https:\/\/cn-cbu-gateway\.ninebot\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=九号出行, requires-body=true
+http-request https:\/\/game\.xiaojukeji\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=滴滴, requires-body=true
+http-request https:\/\/([a-z0-9-]+\.)*meituan\.(com|cn|net) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=美团
 
 # —— 新增：移动 / 联通 / 顺丰 / 海底捞 / 华住 ——
-http-request https:\/\/wx\.10086\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=中国移动, requires-body=true, enabled=true
-http-request https:\/\/([a-z0-9-]+\.)?(10010\.com|wo\.cn) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=中国联通, enabled=true
-http-request https:\/\/([a-z0-9-]+\.)?sf-express\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=顺丰速运, enabled=true
-http-request https:\/\/superapp-public\.kiwa-tech\.com|https:\/\/(kiwa-tech\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=海底捞, requires-body=true, enabled=true
-http-request https:\/\/([a-z0-9-]+\.)?huazhu\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=华住会, enabled=true
+http-request https:\/\/wx\.10086\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=中国移动, requires-body=true
+http-request https:\/\/([a-z0-9-]+\.)?(10010\.com|wo\.cn) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=中国联通
+http-request https:\/\/([a-z0-9-]+\.)?sf-express\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=顺丰速运
+http-request https:\/\/superapp-public\.kiwa-tech\.com|https:\/\/(kiwa-tech\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=海底捞, requires-body=true
+http-request https:\/\/([a-z0-9-]+\.)?huazhu\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=华住会
 
 # —— 新增：Keep / 淘宝闪购 / 酷狗 / 名创优品 / 哈啰 / WorkBuddy ——
-http-request https:\/\/api\.gotokeep\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=Keep, enabled=true
-http-request https:\/\/([a-z0-9-]+\.)?(waimai-guide\.ele\.me|apppernf\.waimai\.ele\.me)|https:\/\/h5api\.m\.taobao\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=淘宝闪购, requires-body=true, enabled=true
-http-request https:\/\/gateway\.kugou\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=酷狗概念版, requires-body=true, enabled=true
-http-request https:\/\/api[-\.](saas|multibrands)\.miniso\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=名创优品, enabled=true
-http-request https:\/\/(api|app)\.hellobike\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=哈啰, requires-body=true, enabled=true
-http-request https:\/\/(www|api)\.codebuddy\.cn|https:\/\/codebuddy\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=CodeBuddy, enabled=true
-http-request https:\/\/([a-z0-9-]+\.)?workbuddy\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=WorkBuddy, enabled=true
-http-response https:\/\/copilot\.tencent\.com\/v2\/plugin\/auth\/token\/refresh script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=WorkBuddy续期, requires-body=true, enabled=true
-http-request https:\/\/(api\.kuaishou\.com|nebula\.kuaishou\.com|www\.kuaishou\.com|kuaishou\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=快手极速版, requires-body=true, enabled=true
-http-request https:\/\/(user-api\.4pyun\.com|api\.660pp\.com|4pyun\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=PP停车, requires-body=true, enabled=true
-http-request https:\/\/([a-z0-9-]+\.)?(api\.m\.jd\.com|me-api\.jd\.com|wq\.jd\.com|im-x\.jd\.com|plogin\.m\.jd\.com|un\.m\.jd\.com)|https:\/\/home\.mi\.jd\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=京东, requires-body=true, enabled=true
-http-response https:\/\/([a-z0-9-]+\.)?(api\.m\.jd\.com|me-api\.jd\.com|wq\.jd\.com|im-x\.jd\.com|plogin\.m\.jd\.com|un\.m\.jd\.com)|https:\/\/home\.mi\.jd\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=京东-登录响应, enabled=true
-http-request https:\/\/([a-z0-9-]+\.)?(mobile\.yangkeduo\.com|applecare\.pinduoduo\.com|shop\.pinduoduo\.com|jinbao\.pinduoduo\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=多多果园, requires-body=true, enabled=true
+http-request https:\/\/api\.gotokeep\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=Keep
+http-request https:\/\/([a-z0-9-]+\.)?(waimai-guide\.ele\.me|apppernf\.waimai\.ele\.me)|https:\/\/h5api\.m\.taobao\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=淘宝闪购, requires-body=true
+http-request https:\/\/gateway\.kugou\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=酷狗概念版, requires-body=true
+http-request https:\/\/api[-\.](saas|multibrands)\.miniso\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=名创优品
+http-request https:\/\/(api|app)\.hellobike\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=哈啰, requires-body=true
+http-request https:\/\/(www|api)\.codebuddy\.cn|https:\/\/codebuddy\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=CodeBuddy
+http-request https:\/\/([a-z0-9-]+\.)?workbuddy\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=WorkBuddy
+http-response https:\/\/copilot\.tencent\.com\/v2\/plugin\/auth\/token\/refresh script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=WorkBuddy续期, requires-body=true
+http-request https:\/\/(api\.kuaishou\.com|nebula\.kuaishou\.com|www\.kuaishou\.com|kuaishou\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=快手极速版, requires-body=true
+http-request https:\/\/(user-api\.4pyun\.com|api\.660pp\.com|4pyun\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=PP停车, requires-body=true
+http-request https:\/\/([a-z0-9-]+\.)?(api\.m\.jd\.com|me-api\.jd\.com|wq\.jd\.com|im-x\.jd\.com|plogin\.m\.jd\.com|un\.m\.jd\.com|blackhole\.m\.jd\.com|seq\.jd\.com|gia\.jd\.com|gias\.jd\.com|jra\.jd\.com|sso\.jd\.com)|https:\/\/home\.mi\.jd\.com|https:\/\/sh\.jd\.com\/d script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=京东
+http-response https:\/\/([a-z0-9-]+\.)?(api\.m\.jd\.com|me-api\.jd\.com|wq\.jd\.com|im-x\.jd\.com|plogin\.m\.jd\.com|un\.m\.jd\.com|blackhole\.m\.jd\.com|seq\.jd\.com|gia\.jd\.com|gias\.jd\.com|jra\.jd\.com|sso\.jd\.com)|https:\/\/home\.mi\.jd\.com|https:\/\/sh\.jd\.com\/d script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=京东-登录响应
+http-request https:\/\/([a-z0-9-]+\.)?(mobile\.yangkeduo\.com|applecare\.pinduoduo\.com|shop\.pinduoduo\.com|jinbao\.pinduoduo\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=多多果园, requires-body=true
 
 # —— 新增：ZaiZaiCat 文件型节点（推送 ZZ_* 变量，青龙转换器落地 token.json）——
-http-request https:\/\/app\.ypmedia\.cn|https:\/\/mall-api\.shmedia\.tech|https:\/\/ypmedia\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=上海杨浦, requires-body=true, enabled=true
-http-request https:\/\/bbs\.kanxue\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=看雪论坛, enabled=true
-http-request https:\/\/(cloud|mid)\.huaruntong\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=华润通, requires-body=true, enabled=true
-http-request https:\/\/hope\.demogic\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=鸿星尔克, requires-body=true, enabled=true
-http-request https:\/\/(personal-act|tiance|personal-bus)\.wps\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=WPS会员, enabled=true
-http-request https:\/\/(www|api)\.trae\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=Trae, requires-body=true, enabled=true
-http-request https:\/\/github\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=AgentRouter, enabled=true
-http-request https:\/\/(api|www)\.itsk\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=iTSK论坛, enabled=true
-http-request https:\/\/m\.aihoge\.com|https:\/\/vapp\.tmuyun\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=大潮, requires-body=true, enabled=true
+http-request https:\/\/app\.ypmedia\.cn|https:\/\/mall-api\.shmedia\.tech|https:\/\/ypmedia\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=上海杨浦, requires-body=true
+http-request https:\/\/bbs\.kanxue\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=看雪论坛
+http-request https:\/\/(cloud|mid)\.huaruntong\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=华润通, requires-body=true
+http-request https:\/\/hope\.demogic\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=鸿星尔克, requires-body=true
+http-request https:\/\/(personal-act|tiance|personal-bus)\.wps\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=WPS会员
+http-request https:\/\/(www|api)\.trae\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=Trae, requires-body=true
+http-request https:\/\/github\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=AgentRouter
+http-request https:\/\/(api|www)\.itsk\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=iTSK论坛
+http-request https:\/\/m\.aihoge\.com|https:\/\/vapp\.tmuyun\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=大潮, requires-body=true
 
 # —— 新增：今日头条极速版 / 书旗小说 / 高德地图（2026-12-13）——
 # 头条极速版：Cookie 在任意业务接口请求头里，整域抓取（snssdk.com / toutiaoapi.com）
-http-request https:\/\/([a-z0-9-]+\.)*(snssdk\.com|toutiaoapi\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=头条极速版, enabled=true
-http-request https:\/\/([a-z0-9-]+\.)?shuqireader\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=书旗小说, enabled=true
+http-request https:\/\/([a-z0-9-]+\.)*(snssdk\.com|toutiaoapi\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=头条极速版
+http-request https:\/\/([a-z0-9-]+\.)?shuqireader\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=书旗小说
 # 高德地图：sessionid 在请求头，uid/adiu 在【响应体】content 里，必须 http-response + requires-body
-http-response https:\/\/(m5(-zb)?|dache)\.amap\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=高德地图, requires-body=true, enabled=true
+http-response https:\/\/(m5(-zb)?|dache)\.amap\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=高德地图, requires-body=true
 # 喜马拉雅极速版：m.ximalaya.com 请求头 Cookie（需同时含 1&_token= 与 1&_device=）
-http-request https:\/\/([a-z0-9-]+\.)?ximalaya\.(com|cn) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=喜马拉雅极速版, enabled=true
+http-request https:\/\/([a-z0-9-]+\.)?ximalaya\.(com|cn) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=喜马拉雅极速版
 # 小豆苗：dm.yeemiao.com 请求头 token
-http-request https:\/\/([a-z0-9-]+\.)?yeemiao\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=小豆苗, enabled=true
+http-request https:\/\/([a-z0-9-]+\.)?yeemiao\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=小豆苗
 
 # —— 新增：携程 / 途虎 / 网易新闻 / 华住 / 塔斯汀 / 联想 / 南航 / 好奇车生活（2026-12-15）——
 # 携程：m.ctrip.com/restapi/soa2* 任一 signin/checkin 请求整段 headers+body，推送 CTRIP_HEADER + CTRIP_BODY
-http-request https:\/\/m\.ctrip\.com\/restapi\/soa2 script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=携程, requires-body=true, enabled=true
+http-request https:\/\/m\.ctrip\.com\/restapi\/soa2 script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=携程, requires-body=true
 # 途虎养车：进小程序【会员/积分】页，两条规则分别抓 token 和 x-s-tk
-http-request https:\/\/api\.tuhu\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, requires-body=true, tag=途虎养车, enabled=true
-http-request https:\/\/cl-gateway\.tuhu\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, requires-body=true, tag=途虎养车, enabled=true
+http-request https:\/\/api\.tuhu\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, requires-body=true, tag=途虎养车
+http-request https:\/\/cl-gateway\.tuhu\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, requires-body=true, tag=途虎养车
 # 网易新闻：抓 commit 接口整段 headers+body
-http-request https:\/\/c\.m\.163\.com\/uc\/api\/sign script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=网易新闻, requires-body=true, enabled=true
+http-request https:\/\/c\.m\.163\.com\/uc\/api\/sign script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=网易新闻, requires-body=true
 # 华住会：会员->签到 点击后跳 hweb-minilogin 完整 url
-http-request https:\/\/hweb-minilogin\.huazhu\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, requires-body=true, tag=华住会H5, enabled=true
+http-request https:\/\/hweb-minilogin\.huazhu\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, requires-body=true, tag=华住会H5
 # 塔斯汀：sss-web 任意 /api 请求头 user-token
-http-request https:\/\/sss-web\.tastientech\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, requires-body=true, tag=塔斯汀, enabled=true
+http-request https:\/\/sss-web\.tastientech\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, requires-body=true, tag=塔斯汀
 # 联想：mmembership.lenovo.com.cn 请求头 accesstoken
-http-request https:\/\/mmembership\.lenovo\.com\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=联想, enabled=true
+http-request https:\/\/mmembership\.lenovo\.com\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=联想
 # 南航：wxapi.csair.com Cookie 里 cs1246643sso
-http-request https:\/\/wxapi\.csair\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=南方航空, enabled=true
+http-request https:\/\/wxapi\.csair\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=南方航空
 # 好奇车生活：channel.cheryfs.cn body accountId
-http-request https:\/\/channel\.cheryfs\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=好奇车生活, requires-body=true, enabled=true
+http-request https:\/\/channel\.cheryfs\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=好奇车生活, requires-body=true
 
 # —— 新增：微信小程序签到（Mist 系列 ohhh154，脚本头部自带抓包规则，2026-12-15 第二批）——
 # 这 18 个域名全部来自脚本头部「抓 xx 域名 yy 字段」的原文说明，变量名已对齐脚本 process.env 名称
 # 【美的会员】Cookie(uid/sukey) + 头 ucAccessToken → 青龙 wx_midea（cookie#token）
-http-request https:\/\/mvip\.midea\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, requires-body=true, tag=美的会员, enabled=true
+http-request https:\/\/mvip\.midea\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, requires-body=true, tag=美的会员
 # 【芝宝】头 authorization
-http-request https:\/\/wx-center\.zippo\.com\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=Zippo芝宝, enabled=true
+http-request https:\/\/wx-center\.zippo\.com\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=Zippo芝宝
 # 【雀巢会员俱乐部】头 authorization
-http-request https:\/\/crm\.nestlechinese\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=雀巢俱乐部, enabled=true
+http-request https:\/\/crm\.nestlechinese\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=雀巢俱乐部
 # 【毛铺草本荟】头 authorization
-http-request https:\/\/mpb\.jingjiu\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=毛铺草本荟, enabled=true
+http-request https:\/\/mpb\.jingjiu\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=毛铺草本荟
 # 【仰韶会员俱乐部】头 authorization
-http-request https:\/\/hy\.51pt\.top script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=仰韶俱乐部, enabled=true
+http-request https:\/\/hy\.51pt\.top script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=仰韶俱乐部
 # 【日清体验馆】头 token
-http-request https:\/\/prod-api\.nissinfoodium\.com\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=日清体验馆, enabled=true
+http-request https:\/\/prod-api\.nissinfoodium\.com\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=日清体验馆
 # 【欧普照明】头 token
-http-request https:\/\/kfscrm\.opple\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=欧普照明, enabled=true
+http-request https:\/\/kfscrm\.opple\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=欧普照明
 # 【叮当快药】URL 参数 loginToken
-http-request https:\/\/hapi\.ddky\.com|https:\/\/m\.ddky\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=叮当快药, enabled=true
+http-request https:\/\/hapi\.ddky\.com|https:\/\/m\.ddky\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=叮当快药
 # 【活力伊利】头 access-token
-http-request https:\/\/msmarket\.msx\.digitalyili\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=活力伊利, enabled=true
+http-request https:\/\/msmarket\.msx\.digitalyili\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=活力伊利
 # 【爷爷不泡茶】头 qm-user-token
-http-request https:\/\/webapi\.qmai\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=爷爷不泡茶, enabled=true
+http-request https:\/\/webapi\.qmai\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=爷爷不泡茶
 # 【顾家家居】identityValue + openid + unionid → 青龙 gjjj（& 连接）
-http-request https:\/\/mc\.kukahome\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, requires-body=true, tag=顾家家居, enabled=true
+http-request https:\/\/mc\.kukahome\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, requires-body=true, tag=顾家家居
 # 【富士instax】uid（URL 路径/body）+ 头 Authorization → 青龙 fsinstax（uid&Authorization）
-http-request https:\/\/instax\.app\.xcxd\.net\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=富士instax, requires-body=true, enabled=true
+http-request https:\/\/instax\.app\.xcxd\.net\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=富士instax, requires-body=true
 # 【健达福利社】头 PROJECT-ID + KUMI-TOKEN → 青龙 jdfls（PROJECT-ID&KUMI-TOKEN）
-http-request https:\/\/mole\.ferrero\.com\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, requires-body=true, tag=健达福利社, enabled=true
+http-request https:\/\/mole\.ferrero\.com\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, requires-body=true, tag=健达福利社
 # 【海天美味馆】头 Authorization + uuid（头/URL/body）→ 青龙 htmwg（Authorization&uuid）
-http-request https:\/\/cmallapi\.haday\.cn|https:\/\/cmallwap\.haday\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=海天美味馆, requires-body=true, enabled=true
+http-request https:\/\/cmallapi\.haday\.cn|https:\/\/cmallwap\.haday\.cn script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=海天美味馆, requires-body=true
 # 【长虹智慧家居】头 token
-http-request https:\/\/hongke\.changhong\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=长虹智慧家居, enabled=true
+http-request https:\/\/hongke\.changhong\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=长虹智慧家居
 # 【鑫禧】头 sso
-http-request https:\/\/api\.xinc818\.com|https:\/\/cdn-api\.xinc818\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=鑫禧, enabled=true
+http-request https:\/\/api\.xinc818\.com|https:\/\/cdn-api\.xinc818\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=鑫禧
 # 【荷叶健康】头 token
-http-request https:\/\/tuan\.api\.ybm100\.com|https:\/\/www\.heyejk\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=荷叶健康, enabled=true
+http-request https:\/\/tuan\.api\.ybm100\.com|https:\/\/www\.heyejk\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=荷叶健康
 # 植白说：www.kozbs.com 请求头 X-Dts-Token（登录后业务 token，非 openid）
-http-request https:\/\/www\.kozbs\.com|https:\/\/kozbs\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=植白说, enabled=true
+http-request https:\/\/www\.kozbs\.com|https:\/\/kozbs\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=植白说
 
 # —— 新增：P0 批次 12 个青龙脚本（2026-12-16，对应 cron 442-453）——
 # 春风摩托：请求头 Cookie 里的 ticket → CFMOTO_COOKIE（每行整段 Cookie，脚本自取 ticket）
-http-response https:\/\/c\.cfmoto\.com\/jv\/user\/user_info script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, requires-body=true, tag=春风摩托, enabled=true
+http-response https:\/\/c\.cfmoto\.com\/jv\/user\/user_info script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, requires-body=true, tag=春风摩托
 # 阿里云社区：developer.aliyun.com 登录态整段 Cookie → aliyunWeb_data（@ 分隔多账号）
-http-request https:\/\/developer\.aliyun\.com\/developer\/api\/my\/user\/getUser script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=阿里云社区, enabled=true
+http-request https:\/\/developer\.aliyun\.com\/developer\/api\/my\/user\/getUser script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=阿里云社区
 # 柠季：pos.meituan.com campaign/display 头 x-token/campaignid + 响应体 cardId → ningji_data（JSON 数组）
-http-response https:\/\/pos\.meituan\.com\/api\/v1\/crm\/frontend\/campaign\/display script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, requires-body=true, tag=柠季, enabled=true
+http-response https:\/\/pos\.meituan\.com\/api\/v1\/crm\/frontend\/campaign\/display script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, requires-body=true, tag=柠季
 # 吉利汽车：app.geely.com/my/getActionPost 头 token + devicesn → geely_val（单对象 JSON）
-http-request https:\/\/app\.geely\.com\/my\/getActionPost script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=吉利汽车, enabled=true
+http-request https:\/\/app\.geely\.com\/my\/getActionPost script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=吉利汽车
 # 沃尔沃：iam/api/v1/(auth|refreshToken=) 响应体 data.refreshToken → volvo_val
-http-response https:\/\/apigateway\.digitalvolvo\.com\/app\/iam\/api script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, requires-body=true, tag=沃尔沃汽车, enabled=true
+http-response https:\/\/apigateway\.digitalvolvo\.com\/app\/iam\/api script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, requires-body=true, tag=沃尔沃汽车
 # 极氪：整域请求头 authorization → ZEEKR_TOKEN（每行 `Bearer eyJ...`；新脚本走 /zeekrlife-mp-val|mkt|sic/... 多路径）
-http-request https:\/\/api-gw-toc\.zeekrlife\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=极氪汽车, enabled=true
+http-request https:\/\/api-gw-toc\.zeekrlife\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=极氪汽车
 # 星星充电：整域请求头 authorization 原样 → startoken（新脚本走 /apph5/webApiV2/starPoint/sign 等多路径）
-http-request https:\/\/gateway\.starcharge\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=星星充电, enabled=true
+http-request https:\/\/gateway\.starcharge\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=星星充电
 # 起点阅读：druidv6.if.qidian.com 请求头 QDSign + Cookie → QIDIAN_ACCOUNTS（每行 `QDSign|Cookie`）
-http-request https:\/\/druidv6\.if\.qidian\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=起点阅读, enabled=true
+http-request https:\/\/druidv6\.if\.qidian\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=起点阅读
 # 雪佛兰：ctwx.sgmlink.com/api/check/submit 请求头 cpctoken → CHEVROLET_ACCOUNTS（每行一个）
-http-request https:\/\/ctwx\.sgmlink\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=雪佛兰, enabled=true
+http-request https:\/\/ctwx\.sgmlink\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=雪佛兰
 # OPPO商城：hd.opposhop.cn / store.oppo.com 请求头 User-Agent + Cookie → OPPOSHOP_ACCOUNTS（每行 `UA|Cookie`）
-http-request https:\/\/(hd\.opposhop\.cn|store\.oppo\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=OPPO商城, enabled=true
+http-request https:\/\/(hd\.opposhop\.cn|store\.oppo\.com) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=OPPO商城
 # hifini：任意页面请求头 Cookie（须含 bbs_token=）→ hifini_KEY
-http-request https:\/\/([a-z0-9-]+\.)?hifini\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=hifini, enabled=true
+http-request https:\/\/([a-z0-9-]+\.)?hifini\.com script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=hifini
 # 哔哩哔哩漫画：myinfo 头 x-bili-mid + Cookie(SESSDATA) + URL access_key → BILI_COMICS_CHECKIN
-http-request https:\/\/app\.bilibili\.com\/x\/v2\/account\/myinfo script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, tag=哔哩哔哩漫画, enabled=true
+http-request https:\/\/app\.bilibili\.com\/x\/v2\/account\/myinfo script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, tag=哔哩哔哩漫画
 # 建行生活：yunbusiness.ccb.com/(clp_coupon|clp_service)/txCtrl?txcode=(A3341A038|autoLogin) → JHSH_BODY + JHSH_LOGIN_INFO（| 分隔多账号）
-http-request https:\/\/yunbusiness\.ccb\.com\/(clp_coupon|clp_service)\/txCtrl\?txcode=(A3341A038|autoLogin) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, requires-body=true, tag=建行生活, enabled=true
+http-request https:\/\/yunbusiness\.ccb\.com\/(clp_coupon|clp_service)\/txCtrl\?txcode=(A3341A038|autoLogin) script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, requires-body=true, tag=建行生活
 # 永旺 Aeon：silentWechatMiniLogin 响应体 data{mobile,token,nickname} → aeon_data（JSON 数组）
-http-response https:\/\/api\.aeonbuy\.com\/api\/access-auth-api\/auth\/third\/silentWechatMiniLogin script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, requires-body=true, tag=永旺Aeon, enabled=true
+http-response https:\/\/api\.aeonbuy\.com\/api\/access-auth-api\/auth\/third\/silentWechatMiniLogin script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, requires-body=true, tag=永旺Aeon
 # 万达智慧商业：queryUser 头 wic-member-token + 响应体 data.userId → wdzhsy_token（JSON 数组）
-http-response https:\/\/www\.wandawic\.com\/api\/wic-member-application\/api\/user\/queryUser script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss16, requires-body=true, tag=万达智慧商业, enabled=true
+http-response https:\/\/www\.wandawic\.com\/api\/wic-member-application\/api\/user\/queryUser script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_cookie_capture.js?v=nomiss18, argument={ql_url,ql_token}, requires-body=true, tag=万达智慧商业
 
 # —— 定时全量同步（也可不装，抓到时已即时推送）——
-cron "30 9 * * *" script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_sync.js?v=nomiss16, tag=青龙Cookie兜底同步, enabled=true
-cron "10 9 * * *" script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/amap_checkin.js?v=nomiss16, tag=高德凭据检查, enabled=true
+cron "30 9 * * *" script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/ql_sync.js?v=nomiss18, argument={ql_url,ql_token}, tag=青龙Cookie兜底同步
+cron "10 9 * * *" script-path=https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/scripts/amap_checkin.js?v=nomiss18, argument={ql_url,ql_token}, tag=高德凭据检查
 
 [MitM]
-hostname = caiyun.feinno.com, eapp.eastobacco.com, bm2-api.bluemembers.com.cn, app.beijing-hyundai.com.cn, drive-m.quark.cn, app.dewu.com, api.58moto.com, jsapi.58moto.com, app.nio.com, www.nio.cn, uaa2c.chery.cn, bbs.360.cn, *.smzdm.com, www.v2ex.com, www.fnnas.com, www.right.com.cn, note.youdao.com, www.iqiyi.com, cn-cbu-gateway.ninebot.com, game.xiaojukeji.com, *.meituan.com, *.meituan.cn, wx.10086.cn, *.10010.com, *.wo.cn, *.sf-express.com, superapp-public.kiwa-tech.com, *.huazhu.com, api.gotokeep.com, waimai-guide.ele.me, apppernf.waimai.ele.me, gateway.kugou.com, api-saas.miniso.com, api.multibrands.miniso.com, api.hellobike.com, app.hellobike.com, www.codebuddy.cn, api.kuaishou.com, nebula.kuaishou.com, www.kuaishou.com, api.m.jd.com, me-api.jd.com, im-x.jd.com, plogin.m.jd.com, un.m.jd.com, wq.jd.com, mobile.yangkeduo.com, applecare.pinduoduo.com, shop.pinduoduo.com, jinbao.pinduoduo.com, app.ypmedia.cn, mall-api.shmedia.tech, bbs.kanxue.com, cloud.huaruntong.cn, mid.huaruntong.cn, hope.demogic.com, personal-act.wps.cn, tiance.wps.cn, personal-bus.wps.cn, www.trae.cn, api.trae.cn, trae.cn, github.com, api.itsk.com, www.itsk.com, itsk.com, m.aihoge.com, vapp.tmuyun.com, codebuddy.cn, wps.cn, huaruntong.cn, miniso.com, hellobike.com, api3-normal-lq.toutiaoapi.com, i.snssdk.com, api3-normal-c.snssdk.com, is.snssdk.com, *.shuqireader.com, m5.amap.com, m5-zb.amap.com, dache.amap.com, user-api.4pyun.com, api.660pp.com, *.workbuddy.cn, workbuddy.cn, copilot.tencent.com, m.ctrip.com, api.tuhu.cn, cl-gateway.tuhu.cn, c.m.163.com, hweb-minilogin.huazhu.com, sss-web.tastientech.com, mmembership.lenovo.com.cn, wxapi.csair.com, channel.cheryfs.cn, mvip.midea.cn, wx-center.zippo.com.cn, crm.nestlechinese.com, mpb.jingjiu.com, hy.51pt.top, prod-api.nissinfoodium.com.cn, kfscrm.opple.com, hapi.ddky.com, m.ddky.com, msmarket.msx.digitalyili.com, webapi.qmai.cn, mc.kukahome.com, instax.app.xcxd.net.cn, mole.ferrero.com.cn, cmallapi.haday.cn, cmallwap.haday.cn, hongke.changhong.com, api.xinc818.com, cdn-api.xinc818.com, tuan.api.ybm100.com, www.heyejk.com, www.kozbs.com, kozbs.com, 139cm.com, smzdm.com, meituan.com, meituan.cn, 10010.com, wo.cn, sf-express.com, huazhu.com, h5api.m.taobao.com, home.mi.jd.com, kanxue.com, shuqireader.com, 4pyun.com, kuaishou.com, kiwa-tech.com, ypmedia.cn, *.meituan.net, *.snssdk.com, *.toutiaoapi.com, *.ximalaya.com, *.ximalaya.cn, *.yeemiao.com, c.cfmoto.com, developer.aliyun.com, pos.meituan.com, app.geely.com, apigateway.digitalvolvo.com, api-gw-toc.zeekrlife.com, gateway.starcharge.com, *.hifini.com, app.bilibili.com, yunbusiness.ccb.com, api.aeonbuy.com, www.wandawic.com, druidv6.if.qidian.com, ctwx.sgmlink.com, hd.opposhop.cn, store.oppo.com
+hostname = caiyun.feinno.com, eapp.eastobacco.com, bm2-api.bluemembers.com.cn, app.beijing-hyundai.com.cn, drive-m.quark.cn, app.dewu.com, api.58moto.com, jsapi.58moto.com, app.nio.com, www.nio.cn, uaa2c.chery.cn, bbs.360.cn, *.smzdm.com, www.v2ex.com, www.fnnas.com, www.right.com.cn, note.youdao.com, www.iqiyi.com, cn-cbu-gateway.ninebot.com, game.xiaojukeji.com, *.meituan.com, *.meituan.cn, wx.10086.cn, *.10010.com, *.wo.cn, *.sf-express.com, superapp-public.kiwa-tech.com, *.huazhu.com, api.gotokeep.com, waimai-guide.ele.me, apppernf.waimai.ele.me, gateway.kugou.com, api-saas.miniso.com, api.multibrands.miniso.com, api.hellobike.com, app.hellobike.com, www.codebuddy.cn, api.kuaishou.com, nebula.kuaishou.com, www.kuaishou.com, api.m.jd.com, me-api.jd.com, im-x.jd.com, plogin.m.jd.com, un.m.jd.com, wq.jd.com, blackhole.m.jd.com, seq.jd.com, gia.jd.com, gias.jd.com, jra.jd.com, sso.jd.com, sh.jd.com, mobile.yangkeduo.com, applecare.pinduoduo.com, shop.pinduoduo.com, jinbao.pinduoduo.com, app.ypmedia.cn, mall-api.shmedia.tech, bbs.kanxue.com, cloud.huaruntong.cn, mid.huaruntong.cn, hope.demogic.com, personal-act.wps.cn, tiance.wps.cn, personal-bus.wps.cn, www.trae.cn, api.trae.cn, trae.cn, github.com, api.itsk.com, www.itsk.com, itsk.com, m.aihoge.com, vapp.tmuyun.com, codebuddy.cn, wps.cn, huaruntong.cn, miniso.com, hellobike.com, api3-normal-lq.toutiaoapi.com, i.snssdk.com, api3-normal-c.snssdk.com, is.snssdk.com, *.shuqireader.com, m5.amap.com, m5-zb.amap.com, dache.amap.com, user-api.4pyun.com, api.660pp.com, *.workbuddy.cn, workbuddy.cn, copilot.tencent.com, m.ctrip.com, api.tuhu.cn, cl-gateway.tuhu.cn, c.m.163.com, hweb-minilogin.huazhu.com, sss-web.tastientech.com, mmembership.lenovo.com.cn, wxapi.csair.com, channel.cheryfs.cn, mvip.midea.cn, wx-center.zippo.com.cn, crm.nestlechinese.com, mpb.jingjiu.com, hy.51pt.top, prod-api.nissinfoodium.com.cn, kfscrm.opple.com, hapi.ddky.com, m.ddky.com, msmarket.msx.digitalyili.com, webapi.qmai.cn, mc.kukahome.com, instax.app.xcxd.net.cn, mole.ferrero.com.cn, cmallapi.haday.cn, cmallwap.haday.cn, hongke.changhong.com, api.xinc818.com, cdn-api.xinc818.com, tuan.api.ybm100.com, www.heyejk.com, www.kozbs.com, kozbs.com, 139cm.com, smzdm.com, meituan.com, meituan.cn, 10010.com, wo.cn, sf-express.com, huazhu.com, h5api.m.taobao.com, home.mi.jd.com, kanxue.com, shuqireader.com, 4pyun.com, kuaishou.com, kiwa-tech.com, ypmedia.cn, *.meituan.net, *.snssdk.com, *.toutiaoapi.com, *.ximalaya.com, *.ximalaya.cn, *.yeemiao.com, c.cfmoto.com, developer.aliyun.com, pos.meituan.com, app.geely.com, apigateway.digitalvolvo.com, api-gw-toc.zeekrlife.com, gateway.starcharge.com, *.hifini.com, app.bilibili.com, yunbusiness.ccb.com, api.aeonbuy.com, www.wandawic.com, druidv6.if.qidian.com, ctwx.sgmlink.com, hd.opposhop.cn, store.oppo.com

@@ -5,10 +5,19 @@
  */
 
 function getCfg() {
-  // Loon 插件参数（#!input 声明）以参数名为 key 写入持久化，读同名 key；兼容旧 QL_QLURL/QL_QLTOKEN
+  // 参数来源优先级：① Loon 插件 [Argument]（脚本以 $argument 对象收到）
+  // ② 同名为 key 的持久化 ③ 旧版 QL_QLURL / QL_QLTOKEN
+  const arg = (typeof $argument === 'object' && $argument) ? $argument : {};
+  const a = (typeof $argument === 'string') ? $argument : '';
+  const kv = {};
+  if (a) { a.split('&').forEach(function (p) { const i = p.indexOf('='); if (i > 0) kv[p.slice(0, i)] = p.slice(i + 1); }); }
+  const rd = function (k, old) {
+    const v = arg[k] !== undefined && arg[k] !== null ? String(arg[k]) : (kv[k] !== undefined ? kv[k] : '');
+    return v || $persistentStore.read(k) || (old ? $persistentStore.read(old) : '') || '';
+  };
   return {
-    url: ($persistentStore.read('ql_url') || $persistentStore.read('QL_QLURL') || '').replace(/\/+$/, ''),
-    token: $persistentStore.read('ql_token') || $persistentStore.read('QL_QLTOKEN') || '',
+    url: rd('ql_url', 'QL_QLURL').replace(/\/+$/, ''),
+    token: rd('ql_token', 'QL_QLTOKEN'),
   };
 }
 
