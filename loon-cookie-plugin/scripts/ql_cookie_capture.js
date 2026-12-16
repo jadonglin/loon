@@ -12,7 +12,7 @@ const MAP = [
   { host: 'authTokenRefresh.do',           domains: ['caiyun.feinno.com', '139cm.com'],        label: '移动云盘',   env: 'ydyp_ck',       sep: '&',  type: 'header', field: 'Authorization', strip: '' },
   { host: 'eapp.eastobacco.com',           domains: ['eapp.eastobacco.com'],                   label: '东方烟草报', env: 'dfycToken',     sep: '&',  type: 'bodyparam', field: 'token', strip: '' },
   { host: 'app.beijing-hyundai.com.cn',    domains: ['bm2-api.bluemembers.com.cn', 'app.beijing-hyundai.com.cn'], label: '北京现代', env: 'BJXD', sep: ',', type: 'authheader', field: '', strip: '' },
-  { host: 'drive-m.quark.cn/1/clouddrive/act/growth/reward', domains: ['drive-m.quark.cn'],    label: '夸克网盘',   env: 'COOKIE_QUARK',  sep: '\n', type: 'fullurl', field: '', strip: '' },
+  { host: 'drive-m.quark.cn/1/clouddrive/act/growth/reward', domains: ['drive-m.quark.cn'],    label: '夸克网盘',   env: 'COOKIE_QUARK',  sep: '\n', type: 'fullurl', field: '', strip: '', ident: 'dn=([^&]+)' },
   { host: 'app.dewu.com/api',              domains: ['app.dewu.com'],                          label: '得物',       env: 'dwck',          sep: '&',  type: 'header', field: 'x-auth-token', strip: 'Bearer ' },
   { host: 'api.58moto.com',                domains: ['api.58moto.com'],                        label: '摩托范',     env: 'mtf',           sep: '&',  type: 'moto',   field: '', strip: '' },
   { host: 'app.nio.com',                   domains: ['app.nio.com', 'www.nio.cn'],             label: '蔚来',       env: 'weilai',        sep: '\n', type: 'header', field: 'authorization', strip: 'Bearer ' },
@@ -28,7 +28,7 @@ const MAP = [
   { host: 'game.xiaojukeji.com',           domains: ['game.xiaojukeji.com'],                   label: '滴滴',       env: 'ddgyToken',     sep: '\n', type: 'didi',   field: '', strip: '', rotKey: '^[^&]{12}' },
   // 柠季（小程序）：pos.meituan.com 的 campaign/display 接口 —— 请求头 x-token/campaignid + 响应体 cardId
   // ⚠️ 必须排在「美团」条目之前：美团 domains 含 meituan.com，否则 pos.meituan.com 会被美团条目抢先命中
-  { host: 'pos.meituan.com/api/v1/crm/frontend/campaign/display', domains: ['pos.meituan.com'], label: '柠季', env: 'ningji_data', sep: '\n', type: 'ningji', field: '', strip: '', jsonKind: 'array', jsonKey: 'cardId' },
+  { host: 'pos.meituan.com/api/v1/crm/frontend/campaign/display', domains: ['pos.meituan.com'], label: '柠季', env: 'ningji_data', sep: '\n', lsep: '\n', type: 'ningji', field: '', strip: '', jsonMode: 'array', identKey: 'cardId' },
   { host: 'meituan.com',                   domains: ['meituan.com', 'meituan.cn', 'meituan.net'], label: '美团',     env: 'meituanCookie', sep: '\n', type: 'meituan', field: '', strip: '', rotKey: '^.{0,8}' },
   { host: 'wx.10086.cn',                   domains: ['wx.10086.cn'],                           label: '中国移动',   env: 'chinaMobile',   sep: '&',  type: 'cookie_value', need: 'QWHD_SESSION_TOKEN', field: 'Cookie', strip: '' },
   { host: '10010.com',                     domains: ['10010.com', 'wo.cn'],                    label: '中国联通',   env: 'chinaUnicom',   sep: '&',  type: 'header', field: 'Cookie', strip: '' },
@@ -236,7 +236,9 @@ function pickValue(item) {
     }
     case 'fullurl':
       // 夸克：quark.py 的 V2 校验要求整段 URL 同时含 kps / sign / vcode 三个参数，缺任一即「获取成长信息失败」
-      return (LOWURL.indexOf(item.host) !== -1 && /[?&]kps=/.test(LOWURL) && /[?&]sign=/.test(LOWURL) && /[?&]vcode=/.test(LOWURL)) ? URL_S.trim() : null;
+      // ⚠️ 必须写成 user...; url=<URL> 的 key=value 形式：脚本按 ';' 拆段再按 '=' 取键，
+      //    裸 URL 会让 kps/sign/vcode 全落空（历史 bug，2026-12-16 修）
+      return (LOWURL.indexOf(item.host) !== -1 && /[?&]kps=/.test(LOWURL) && /[?&]sign=/.test(LOWURL) && /[?&]vcode=/.test(LOWURL)) ? ('url=' + URL_S.trim().replace(/;/g, '%3B')) : null;
     case 'respjson': {
       if (!RESP_BODY) return null;
       try {
@@ -947,6 +949,7 @@ function throttleNotify(item, reason) {
 // 目标：同一账号的值应当稳定可比（哈啰 city/ad 随定位变、部分 App token 带时间戳后缀）
 function normalizeValue(item, v) {
   if (item.type === 'hellobike') return v.split('#')[0];      // 哈啰：token 段判重（city/ad 不参与）
+  if (item.type === 'moto')     return v.split('#')[1] || v;  // 摩托范：token#uid，按 uid 判重（同账号换 token 覆盖原槽）
   if (item.type === 'jdwskey')  return v.split('@@')[0];      // 京东：pt_pin 判重
   if (item.type === 'pdd')      return v;                     // 多多：PDDAccessToken 本身即身份
   if (item.type === 'jrtt')     { const m = v.match(/install_id=([^;@]+)/); return m ? m[1] : v; } // 头条极速版：install_id 判重（同安装=同账号位）

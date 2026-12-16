@@ -151,6 +151,26 @@ function identKeyOf(name, v) {
     const jp = _jwtPayload(at) || {};
     return 'wb:' + String(jp.sub || segs[0] || t);
   }
+  // 夸克：整段 URL 里的 dn 即设备/账号标识，同账号换参数只留 1 槽
+  if (name === 'COOKIE_QUARK') {
+    const m = t.match(/[?&]dn=([^&]+)/);
+    return m ? 'qk:' + m[1] : t;
+  }
+  // 摩托范：token#uid，按 uid 判重（同账号换 token 覆盖原行）
+  if (name === 'mtf') {
+    const seg = t.split('#');
+    return seg[1] ? 'mtf:' + seg[1] : t;
+  }
+  // PP停车：手机号#token，按手机号判重
+  if (name === 'pp_token') {
+    const seg = t.split('#');
+    return seg[0] ? 'pp:' + seg[0] : t;
+  }
+  // 星星充电：jwt,userId,wxopenId，按 userId 判重
+  if (name === 'HISENSE_CPS') {
+    const seg = t.split(',');
+    return seg[1] ? 'xxcd:' + seg[1] : t;
+  }
   return t;
 }
 
