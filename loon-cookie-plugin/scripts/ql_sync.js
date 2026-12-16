@@ -31,9 +31,9 @@ function resolveToken(cfg, cb) {
 // 各变量的多账号分隔符（与抓包脚本 MAP 保持一致）
 const SEP = {
   'ydyp_ck': '&', 'dfycToken': '&', 'BJXD': ',', 'COOKIE_QUARK': '\n', 'dwck': '&',
-  'mtf': '&', 'weilai': '\n', 'BBS360_COOKIE': '&', 'SMZDM_COOKIE': '&', 'V2EX_COOKIE': '&',
-  'FAMMI_COOKIE': '&', 'ENSHAN_COOKIE': '&', 'YOUDAO_COOKIE': '&', 'IQIYI_COOKIE': '&',
-  'NINEBOT': '\n', 'NINEBOT_AUTHORIZATION': '\n', 'NINEBOT_DEVICE_ID': '\n',
+  'BBS360_COOKIE': '&', 'SMZDM_COOKIE': '&', 'V2EX_COOKIE': '&',
+  'FAMMI_COOKIE': '&', 'ENSHAN_COOKIE': '&', 'YOUDAO_COOKIE': '&', 'IQIYI_COOKIES': '\n',
+  'NINEBOT_ACCOUNTS': '\n',
   'ddgyToken': '\n', 'meituanCookie': '\n',
   'ks_ck': '\n', 'pp_token': '&',
   'chinaMobile': '&', 'chinaUnicom': '&', 'sfsyUrl': '&', 'hdl': '&', 'huazhu': '&',
@@ -47,8 +47,8 @@ const SEP = {
   'ZZ_SHYP_TOKEN': '\n', 'ZZ_KANXUE_CK': '\n', 'ZZ_HRT_TOKEN': '\n', 'ZZ_ERKE': '\n',
   'ZZ_WPS_CK': '\n', 'ZZ_TRAE_SID': '\n', 'ZZ_AGENTROUTER': '\n', 'ZZ_ITSK': '\n', 'ZZ_DACHAO': '\n',
   // 2026-12-15 新增（脚本头部原文规则转换）
-  'CTRIP': '\n', 'CTRIP_HEADER': '\n', 'CTRIP_BODY': '\n',
-  'TUHU': '\n', 'TUHU_TOKEN': '\n', 'TUHU_XSTK': '\n',
+  'CTRIP_AUTH': '\n',
+  'TUHU_TOKEN': '\n',
   'NETEASE_NEWS': '\n', 'NETEASE_NEWS_COOKIE': '\n', 'NETEASE_NEWS_BODY': '\n',
   'hzh_url': '\n', 'tasiting': '&', 'lenovo': '&', 'CSAIR_CK': '\n', 'hqcsh': '#',
   // 2026-12-15 第二批（Mist 系列 ohhh154 小程序头部规则）
@@ -57,14 +57,16 @@ const SEP = {
   'FSINSTAX': '\n', 'fsinstax': '\n',
   'JDFLS': '\n', 'jdfls': '\n',
   'HTMWG': '\n', 'htmwg': '\n',
-  'zippo': '&', 'Keep': '\n', 'qchyjlb': '\n', 'mpcbh': '\n', 'yshyjlb': '\n',
+  'ZIPPO_ACCOUNTS': '\n', 'Keep': '\n', 'qchyjlb': '\n', 'mpcbh': '\n', 'yshyjlb': '\n',
   'rqtyg': '\n', 'opple_ck': '&', 'ddky': '\n', 'hlyl': '\n', 'yybpc': '\n',
   'chmlck': '\n', 'xinxi': '\n', 'hyjk': '\n',
-  'chery': '&', 'zbs_token': '\n',
-  // 2026-12-16 P0 批次（12 个青龙脚本，cron 442-453）
-  'cfmoto_data': '\n', 'aliyunWeb_data': '@', 'ningji_data': '\n',
-  'geely_val': '\n', 'volvo_val': '\n', 'zeekr_val': '\n',
-  'HISENSE_CPS': '\n', 'hifini_KEY': '\n', 'BILI_COMICS_CHECKIN': '\n',
+  'zbs_token': '\n',
+  // 2026-12-16 P0 批次（12 个青龙脚本，cron 442-453）+ nomiss16 新脚本变量名对齐
+  'CFMOTO_COOKIE': '\n', 'aliyunWeb_data': '@', 'ningji_data': '\n',
+  'geely_val': '\n', 'volvo_val': '\n', 'startoken': '&',
+  'MOTO_TOKEN': '\n', 'WEILAI_TOKEN': '\n', 'fmz200_chery_account': '\n',
+  'ZEEKR_TOKEN': '\n', 'QIDIAN_ACCOUNTS': '\n', 'CHEVROLET_ACCOUNTS': '\n', 'OPPOSHOP_ACCOUNTS': '\n',
+  'hifini_KEY': '\n', 'BILI_COMICS_CHECKIN': '\n',
   'JHSH': '\n', 'JHSH_BODY': '|', 'JHSH_LOGIN_INFO': '|',
   'aeon_data': '\n', 'wdzhsy_token': '\n',
 };
@@ -72,23 +74,19 @@ const SEP = {
 // JSON 型变量：本地每行一个单对象（lsep=\n），需合并成 JSON 再推（与抓包脚本 pushJsonEnv 对齐）
 // 值 = 'array:身份键' | 'manga' | 'single'
 const JSON_KIND = {
-  'cfmoto_data': 'array:userId',
   'aeon_data': 'array:mobile',
   'wdzhsy_token': 'array:userId',
   'ningji_data': 'array:cardId',
   'BILI_COMICS_CHECKIN': 'manga',
   'geely_val': 'single',
   'volvo_val': 'single',
-  'zeekr_val': 'single',
+  'TUHU_TOKEN': 'jsonarray',
 };
 
 // 需要拆分的变量：本地合并格式 -> 青龙多个独立变量
-// NINEBOT 本地存 authorization##deviceId（多账号 @@ 分隔，与抓包脚本 lsep 一致），
-// 青龙 ninebot 脚本要求两个独立变量 NINEBOT_AUTHORIZATION / NINEBOT_DEVICE_ID（换行分隔）
+// NINEBOT_ACCOUNTS：本地 authorization##deviceId（多账号 @@ 分隔），青龙每行 `authorization|deviceId`
 const SPLIT_RULES = {
-  'NINEBOT': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['NINEBOT_AUTHORIZATION', 'NINEBOT_DEVICE_ID'] },
-  'CTRIP': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['CTRIP_HEADER', 'CTRIP_BODY'] },
-  'TUHU': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['TUHU_TOKEN', 'TUHU_XSTK'] },
+  'NINEBOT_ACCOUNTS': { localSep: '\n', pairSep: '##', sep: '\n', targets: ['NINEBOT_ACCOUNTS'], joinSep: '|' },
   'NETEASE_NEWS': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['NETEASE_NEWS_COOKIE', 'NETEASE_NEWS_BODY'] },
   // 小程序多字段合并成单变量（joinSep）：本地 a##b[##c] -> 青龙 a<joinSep>b
   'WX_MIDEA': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['wx_midea'], joinSep: '#' },
@@ -101,8 +99,10 @@ const SPLIT_RULES = {
 // 本地持久化里多账号的分隔符（与抓包脚本 MAP 的 lsep 一致；未列出的默认 @@）
 const LOCAL_SEP = {
   'jrttjsbHeader': '\n', 'shuqiCookie': '\n', 'GD_Val': '\n', 'XDM_Header': '\n', 'JD_WSCK': '\n',
-  // 2026-12-16 P0 批次：抓包脚本里 lsep 为 \n 的变量
-  'cfmoto_data': '\n', 'aliyunWeb_data': '\n', 'ningji_data': '\n', 'HISENSE_CPS': '\n',
+  // nomiss16：抓包脚本 MAP 里 lsep 为 \n 的变量
+  'CFMOTO_COOKIE': '\n', 'aliyunWeb_data': '\n', 'ningji_data': '\n', 'startoken': '\n',
+  'ZEEKR_TOKEN': '\n', 'ZIPPO_ACCOUNTS': '\n', 'IQIYI_COOKIES': '\n', 'NINEBOT_ACCOUNTS': '\n',
+  'CTRIP_AUTH': '\n', 'TUHU_TOKEN': '\n', 'QIDIAN_ACCOUNTS': '\n', 'CHEVROLET_ACCOUNTS': '\n', 'OPPOSHOP_ACCOUNTS': '\n',
   'hifini_KEY': '\n', 'BILI_COMICS_CHECKIN': '\n', 'JHSH': '\n', 'aeon_data': '\n', 'wdzhsy_token': '\n',
 };
 
@@ -157,7 +157,7 @@ function identKeyOf(name, v) {
     return m ? 'qk:' + m[1] : t;
   }
   // 摩托范：token#uid，按 uid 判重（同账号换 token 覆盖原行）
-  if (name === 'mtf') {
+  if (name === 'MOTO_TOKEN') {
     const seg = t.split('#');
     return seg[1] ? 'mtf:' + seg[1] : t;
   }
@@ -171,9 +171,46 @@ function identKeyOf(name, v) {
     const m = t.match(/pin=([^;]+)/);
     return m ? 'jd:' + m[1] : t;
   }
-  // 星星充电：jwt,userId,wxopenId —— xxcd.js 脚本只支持单账号（split(',') 取 3 段），永远只保留 1 槽
-  if (name === 'HISENSE_CPS') {
-    return '__SINGLE__';
+  // 九号：Authorization|device_id，按 device_id 判重
+  if (name === 'NINEBOT_ACCOUNTS') {
+    const i = t.indexOf('|');
+    return i === -1 ? t : 'nb:' + t.slice(i + 1);
+  }
+  // 起点阅读：QDSign|Cookie，按 Cookie 段判重
+  if (name === 'QIDIAN_ACCOUNTS') {
+    const i = t.indexOf('|');
+    return i === -1 ? t : 'qd:' + t.slice(i + 1);
+  }
+  // OPPO商城：UA|Cookie，按 Cookie 段判重
+  if (name === 'OPPOSHOP_ACCOUNTS') {
+    const i = t.indexOf('|');
+    return i === -1 ? t : 'op:' + t.slice(i + 1);
+  }
+  // 春风：Cookie 串里的 ticket 判重
+  if (name === 'CFMOTO_COOKIE') {
+    const m = t.match(/(?:^|;\s*)ticket=([^;]+)/);
+    return m ? 'cf:' + m[1] : t;
+  }
+  // 极氪：JWT sub 里的 accountInfoDTO.accountId 判重（大整数先加引号）
+  if (name === 'ZEEKR_TOKEN') {
+    try {
+      let seg = t.replace(/^Bearer\s+/i, '').split('.')[1] || '';
+      if (seg) {
+        seg = seg.replace(/-/g, '+').replace(/_/g, '/');
+        while (seg.length % 4) seg += '=';
+        const raw = _b64d(seg).replace(/("accountId"\s*:\s*)(\d+)/g, '$1"$2"');
+        const jp = JSON.parse(raw);
+        const sj = typeof jp.sub === 'string' ? JSON.parse(jp.sub) : jp.sub;
+        const aid = sj && sj.accountInfoDTO && sj.accountInfoDTO.accountId;
+        if (aid) return 'zk:' + String(aid);
+      }
+    } catch (e) {}
+    return t;
+  }
+  // 蔚来：备注|Bearer token，按 token 判重
+  if (name === 'WEILAI_TOKEN') {
+    const i = t.indexOf('|');
+    return 'wl:' + (i === -1 ? t : t.slice(i + 1)).replace(/^Bearer\s+/i, '');
   }
   return t;
 }
@@ -181,8 +218,6 @@ function identKeyOf(name, v) {
 function normalizeLocal(name, v, sep) {
   const lsep = LOCAL_SEP[name] || '@@';
   const parts = String(v || '').split(lsep).map((s) => s.trim()).filter((s) => s);
-  // 星星充电脚本只支持单账号：历史本地若残留多行，只取最后一条（最新抓到的）
-  if (name === 'HISENSE_CPS' && parts.length > 1) return parts[parts.length - 1];
   return parts.join(sep);
 }
 
@@ -198,7 +233,14 @@ function upsertEnv(cfg, name, value, results, done) {
       const lines = String(value || '').split('\n').map((s) => s.trim()).filter((s) => s && !/^TO_BE_FILLED$/i.test(s));
       if (!lines.length) { results.push('⏭ ' + name + ' 本地为空'); return done(); }
       let merged;
-      if (jk === 'manga') {
+      if (jk === 'jsonarray') {
+        // JSON 字符串数组（TUHU_TOKEN）：远端数组按值去重追加
+        const arr = [];
+        try { const a = JSON.parse(remoteRaw); if (Array.isArray(a)) a.forEach((x) => { if (typeof x === 'string' && x) arr.push(x); }); } catch (e) {}
+        const have = new Set(arr);
+        lines.forEach((ln) => { if (!have.has(ln)) { arr.push(ln); have.add(ln); } });
+        merged = JSON.stringify(arr);
+      } else if (jk === 'manga') {
         const acc = {};
         try { Object.assign(acc, (JSON.parse(remoteRaw) || {}).account || {}); } catch (e) {}
         lines.forEach((ln) => { try { const a = (JSON.parse(ln) || {}).account || {}; Object.keys(a).forEach((u) => { acc[u] = Object.assign({}, acc[u] || {}, a[u]); }); } catch (e) {} });
