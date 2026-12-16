@@ -20,7 +20,7 @@
 | 蔚来 | 蔚来 App / nio.cn | `app.nio.com` / `nio.cn` | authorization 头（去 Bearer） | `weilai` |
 | 奇瑞汽车 | 奇瑞汽车 App | `uaa2c.chery.cn` | 响应 JSON 中 access_token | `chery` |
 | 360 社区 | bbs.360.cn | `bbs.360.cn` | Cookie 头 | `BBS360_COOKIE` |
-| 什么值得买 | smzdm.com | `smzdm.com` | Cookie 头（须含 user=） | `SMZDM_COOKIE` |
+| 什么值得买 | smzdm.com | `smzdm.com` | Cookie 头（须含 `sess=`；按 `smzdm_id` 去重，同一账号只留 1 段） | `SMZDM_COOKIE` |
 | V2EX | v2ex.com | `v2ex.com` | Cookie 头（须含 A2=） | `V2EX_COOKIE` |
 | 飞牛社区 | fnnas.com | `fnnas.com` | Cookie 头（须含 bbs_sid） | `FAMMI_COOKIE` |
 | 恩山论坛 | right.com.cn | `right.com.cn` | Cookie 头 | `ENSHAN_COOKIE` |
@@ -34,6 +34,18 @@
 | 喜马拉雅极速版 | 喜马拉雅极速版 App | `*.ximalaya.com` / `*.ximalaya.cn` | 请求头 Cookie（须同时含 `1&_token=` 与 `1&_device=`） | `XMLY_SPEED_COOKIE` |
 | 小豆苗 | 小豆苗 App | `*.yeemiao.com` | 请求头 `token` | `XDM_Header` |
 | 网易新闻 | 网易新闻 App | `c.m.163.com/uc/api/sign/v2/commit` | 请求头 JSON + body（登录态在 `User-tk`/`User-id`，不一定有 Cookie） | `NETEASE_NEWS_COOKIE` + `NETEASE_NEWS_BODY` |
+| 春风摩托 | 春风摩托 App | `c.cfmoto.com/jv/user/user_info` | 请求头 Cookie + 响应体 `data.id` → JSON 数组 `{userId,avatar,token,userName}` | `cfmoto_data` |
+| 阿里云社区 | developer.aliyun.com | `developer.aliyun.com/developer/api/my/user/getUser` | 整段 Cookie（须含 `login_aliyunid`/`tfstk` 等） | `aliyunWeb_data`（`@` 分隔） |
+| 柠季 | 柠季小程序 | `pos.meituan.com/api/v1/crm/frontend/campaign/display` | 请求头 `x-token` + `campaignid` + 响应体 `cardInfo.cardId` | `ningji_data`（JSON 数组） |
+| 吉利汽车 | 吉利汽车 App | `app.geely.com/my/getActionPost` | 请求头 `token` + `devicesn` | `geely_val`（`{"token","devicesn"}`） |
+| 沃尔沃汽车 | 沃尔沃 App | `apigateway.digitalvolvo.com/app/iam/api` | 响应体 `data.refreshToken` | `volvo_val`（`{"refreshToken"}`） |
+| 极氪汽车 | 极氪 App | `api-gw-toc.zeekrlife.com/zeekrlife-app-user` | 请求头 `authorization`（含 Bearer） | `zeekr_val`（`{"authorization"}`） |
+| 星星充电 | 星星充电小程序 | `gateway.starcharge.com/.../starPoint/sign` | 请求头 `authorization` + `userid` + `x-uid` | `HISENSE_CPS`（`jwt,userId,wxopenId`） |
+| hifini | hifini.com | `*.hifini.com` | Cookie 头（须含 `bbs_token=`） | `hifini_KEY` |
+| 哔哩哔哩漫画 | 哔哩哔哩漫画 App | `app.bilibili.com/x/v2/account/myinfo` | 头 `x-bili-mid` + Cookie 的 `SESSDATA` + URL `access_key` | `BILI_COMICS_CHECKIN`（`{account:{uid:{cookie,access_key}}}`） |
+| 建行生活 | 建行生活 App | `yunbusiness.ccb.com/(clp_coupon\|clp_service)/txCtrl?txcode=(A3341A038\|autoLogin)` | `A3341A038` 请求体+`mid` 头；`autoLogin` 头 `deviceid`/`mbc-user-agent`+body | `JHSH_BODY` + `JHSH_LOGIN_INFO`（`\|` 分隔） |
+| 永旺 Aeon | 永旺小程序 | `api.aeonbuy.com/.../silentWechatMiniLogin` | 响应体 `data{mobile,token,nickname}` | `aeon_data`（JSON 数组） |
+| 万达智慧商业 | 万达小程序 | `www.wandawic.com/api/wic-member-application/api/user/queryUser` | 请求头 `wic-member-token` + 响应体 `data.userId` | `wdzhsy_token`（JSON 数组） |
 
 > 九号出行变量格式为 `authorization##deviceId`（`##` 分隔），配套脚本见下方「签到脚本」说明。
 > 网上国网用电查询（state-grid 脚本）用账号密码登录、无需抓包，不经过本插件，直接在青龙配 `WSGW_USERNAME`/`WSGW_PASSWORD`。

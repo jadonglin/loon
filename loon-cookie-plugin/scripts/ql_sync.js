@@ -59,6 +59,25 @@ const SEP = {
   'rqtyg': '\n', 'opple_ck': '&', 'ddky': '\n', 'hlyl': '\n', 'yybpc': '\n',
   'chmlck': '\n', 'xinxi': '\n', 'hyjk': '\n',
   'chery': '&', 'zbs_token': '\n',
+  // 2026-12-16 P0 批次（12 个青龙脚本，cron 442-453）
+  'cfmoto_data': '\n', 'aliyunWeb_data': '@', 'ningji_data': '\n',
+  'geely_val': '\n', 'volvo_val': '\n', 'zeekr_val': '\n',
+  'HISENSE_CPS': '\n', 'hifini_KEY': '\n', 'BILI_COMICS_CHECKIN': '\n',
+  'JHSH': '\n', 'JHSH_BODY': '|', 'JHSH_LOGIN_INFO': '|',
+  'aeon_data': '\n', 'wdzhsy_token': '\n',
+};
+
+// JSON 型变量：本地每行一个单对象（lsep=\n），需合并成 JSON 再推（与抓包脚本 pushJsonEnv 对齐）
+// 值 = 'array:身份键' | 'manga' | 'single'
+const JSON_KIND = {
+  'cfmoto_data': 'array:userId',
+  'aeon_data': 'array:mobile',
+  'wdzhsy_token': 'array:userId',
+  'ningji_data': 'array:cardId',
+  'BILI_COMICS_CHECKIN': 'manga',
+  'geely_val': 'single',
+  'volvo_val': 'single',
+  'zeekr_val': 'single',
 };
 
 // 需要拆分的变量：本地合并格式 -> 青龙多个独立变量
@@ -80,6 +99,9 @@ const SPLIT_RULES = {
 // 本地持久化里多账号的分隔符（与抓包脚本 MAP 的 lsep 一致；未列出的默认 @@）
 const LOCAL_SEP = {
   'jrttjsbHeader': '\n', 'shuqiCookie': '\n', 'GD_Val': '\n', 'XDM_Header': '\n', 'jd_wskey': '\n',
+  // 2026-12-16 P0 批次：抓包脚本里 lsep 为 \n 的变量
+  'cfmoto_data': '\n', 'aliyunWeb_data': '\n', 'ningji_data': '\n', 'HISENSE_CPS': '\n',
+  'hifini_KEY': '\n', 'BILI_COMICS_CHECKIN': '\n', 'JHSH': '\n', 'aeon_data': '\n', 'wdzhsy_token': '\n',
 };
 
 // 把本地存储的原始串（按 lsep 分隔）转成青龙变量用的分隔格式
@@ -94,6 +116,39 @@ function upsertEnv(cfg, name, value, results, done) {
     let list = [];
     try { list = JSON.parse(d1).data || []; } catch (ex) {}
     const target = list.find((x) => x.name === name);
+    const jk = JSON_KIND[name];
+    if (jk) {
+      const remoteRaw = target ? (target.value || '').trim() : '';
+      const lines = String(value || '').split('\n').map((s) => s.trim()).filter((s) => s && !/^TO_BE_FILLED$/i.test(s));
+      if (!lines.length) { results.push('⏭ ' + name + ' 本地为空'); return done(); }
+      let merged;
+      if (jk === 'manga') {
+        const acc = {};
+        try { Object.assign(acc, (JSON.parse(remoteRaw) || {}).account || {}); } catch (e) {}
+        lines.forEach((ln) => { try { const a = (JSON.parse(ln) || {}).account || {}; Object.keys(a).forEach((u) => { acc[u] = Object.assign({}, acc[u] || {}, a[u]); }); } catch (e) {} });
+        merged = JSON.stringify({ account: acc });
+      } else if (jk.indexOf('array:') === 0) {
+        const key = jk.slice(6);
+        const arr = [];
+        try { const a = JSON.parse(remoteRaw); if (Array.isArray(a)) arr.push(...a); } catch (e) {}
+        const have = new Set(arr.map((x) => String(x && x[key])));
+        lines.forEach((ln) => { try { const o = JSON.parse(ln); const k = String(o && o[key]); if (k && k !== 'undefined' && !have.has(k)) { arr.push(o); have.add(k); } } catch (e) {} });
+        merged = JSON.stringify(arr);
+      } else {
+        try { merged = JSON.stringify(JSON.parse(lines[lines.length - 1])); } catch (e) { results.push('❌ ' + name + ' JSON 解析失败'); return done(); }
+      }
+      if (!target) {
+        return qlRequest(cfg, '/open/envs', 'post', [{ name, value: merged, remarks: 'Loon抓包' }], (e2) => {
+          results.push(e2 ? '❌ ' + name + ' 创建失败' : '✅ ' + name + ' 新建（JSON）');
+          done();
+        });
+      }
+      if (remoteRaw === merged) { results.push('⏭ ' + name + ' 无变化'); return done(); }
+      return qlRequest(cfg, '/open/envs', 'put', { id: target.id, name, value: merged, remarks: target.remarks || 'Loon抓包' }, (e3) => {
+        results.push(e3 ? '❌ ' + name + ' 更新失败' : '✅ ' + name + ' 更新（JSON）');
+        done();
+      });
+    }
     const sep = SEP[name] || '&';
     if (!target) {
       qlRequest(cfg, '/open/envs', 'post', [{ name, value, remarks: 'Loon抓包' }], (e2) => {
@@ -131,6 +186,15 @@ function upsertEnv(cfg, name, value, results, done) {
     const v = $persistentStore.read('QLCK_' + n);
     if (!v) return;
     const rule = SPLIT_RULES[n];
+    if (n === 'JHSH') {
+      // 建行生活：本地行形如 BODY###<json> / LOGIN###<json> → 拆成 JHSH_BODY 与 JHSH_LOGIN_INFO（| 分隔多账号）
+      v.split('\n').forEach((ln) => {
+        const t = ln.trim();
+        if (t.indexOf('BODY###') === 0) pending.push({ name: 'JHSH_BODY', value: t.slice(7) });
+        else if (t.indexOf('LOGIN###') === 0) pending.push({ name: 'JHSH_LOGIN_INFO', value: t.slice(8) });
+      });
+      return;
+    }
     if (rule) {
       // joinSep 模式（单目标多字段）：每账号的 pairSep 段用 joinSep 拼成一个值，多账号再用 sep 连接
       if (rule.joinSep && rule.targets.length === 1) {

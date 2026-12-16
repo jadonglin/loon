@@ -18,7 +18,7 @@ const MAP = [
   { host: 'app.nio.com',                   domains: ['app.nio.com', 'www.nio.cn'],             label: '蔚来',       env: 'weilai',        sep: '\n', type: 'header', field: 'authorization', strip: 'Bearer ' },
   { host: 'uaa2c.chery.cn',                domains: ['uaa2c.chery.cn'],                        label: '奇瑞汽车',   env: 'chery',         sep: '&',  type: 'respjson', field: 'access_token', strip: '' },
   { host: 'bbs.360.cn',                    domains: ['bbs.360.cn'],                            label: '360社区',    env: 'BBS360_COOKIE', sep: '&',  type: 'header', field: 'Cookie', strip: '' },
-  { host: 'smzdm.com',                     domains: ['smzdm.com'],                             label: '什么值得买', env: 'SMZDM_COOKIE',  sep: '&',  type: 'cookie_with', need: 'user', field: 'Cookie', strip: '' },
+  { host: 'smzdm.com',                     domains: ['smzdm.com'],                             label: '什么值得买', env: 'SMZDM_COOKIE',  sep: '&',  type: 'cookie_with', need: 'sess', field: 'Cookie', strip: '' },
   { host: 'www.v2ex.com',                  domains: ['www.v2ex.com'],                          label: 'V2EX',       env: 'V2EX_COOKIE',   sep: '&',  type: 'cookie_with', need: 'A2', field: 'Cookie', strip: '' },
   { host: 'www.fnnas.com',                 domains: ['www.fnnas.com'],                         label: '飞牛社区',   env: 'FAMMI_COOKIE',  sep: '&',  type: 'cookie_with', need: 'bbs_sid', field: 'Cookie', strip: '' },
   { host: 'www.right.com.cn/forum',        domains: ['www.right.com.cn'],                      label: '恩山论坛',   env: 'ENSHAN_COOKIE', sep: '&',  type: 'header', field: 'Cookie', strip: '' },
@@ -26,6 +26,9 @@ const MAP = [
   { host: 'www.iqiyi.com',                 domains: ['www.iqiyi.com'],                         label: '爱奇艺',     env: 'IQIYI_COOKIE',  sep: '&',  type: 'header', field: 'Cookie', strip: '' },
   { host: 'cn-cbu-gateway.ninebot.com',    domains: ['cn-cbu-gateway.ninebot.com'],            label: '九号出行',   env: 'NINEBOT',       sep: '\n', type: 'ninebot', field: '', strip: '', ident: '##([A-Za-z0-9_-]+)$' },
   { host: 'game.xiaojukeji.com',           domains: ['game.xiaojukeji.com'],                   label: '滴滴',       env: 'ddgyToken',     sep: '\n', type: 'didi',   field: '', strip: '', rotKey: '^[^&]{12}' },
+  // 柠季（小程序）：pos.meituan.com 的 campaign/display 接口 —— 请求头 x-token/campaignid + 响应体 cardId
+  // ⚠️ 必须排在「美团」条目之前：美团 domains 含 meituan.com，否则 pos.meituan.com 会被美团条目抢先命中
+  { host: 'pos.meituan.com/api/v1/crm/frontend/campaign/display', domains: ['pos.meituan.com'], label: '柠季', env: 'ningji_data', sep: '\n', type: 'ningji', field: '', strip: '', jsonKind: 'array', jsonKey: 'cardId' },
   { host: 'meituan.com',                   domains: ['meituan.com', 'meituan.cn', 'meituan.net'], label: '美团',     env: 'meituanCookie', sep: '\n', type: 'meituan', field: '', strip: '', rotKey: '^.{0,8}' },
   { host: 'wx.10086.cn',                   domains: ['wx.10086.cn'],                           label: '中国移动',   env: 'chinaMobile',   sep: '&',  type: 'cookie_value', need: 'QWHD_SESSION_TOKEN', field: 'Cookie', strip: '' },
   { host: '10010.com',                     domains: ['10010.com', 'wo.cn'],                    label: '中国联通',   env: 'chinaUnicom',   sep: '&',  type: 'header', field: 'Cookie', strip: '' },
@@ -120,6 +123,29 @@ const MAP = [
   // ⚠️ 该 token 与 zbs.js 的变量 zbs（openid）不是同一物：zbs 走 wx_server 换 code 再登录拿 token
   // 所以存到独立变量 zbs_token，不覆盖 zbs；可直接用于接口调用 / 手工排查
   { host: 'www.kozbs.com',                 domains: ['www.kozbs.com', 'kozbs.com'],             label: '植白说',     env: 'zbs_token',    sep: '\n', type: 'header', field: 'x-dts-token', strip: '', rotKey: '^.{0,6}' },
+  // ================= 2026-12-16 P0 批次（12 个青龙脚本，对应 cron 442-453）=================
+  // 春风摩托：c.cfmoto.com/jv/user/user_info 响应体 data{id,nickname,photo} + 请求头 Cookie → cfmoto_data（JSON 数组）
+  { host: 'c.cfmoto.com/jv/user/user_info', domains: ['c.cfmoto.com'],                          label: '春风摩托',   env: 'cfmoto_data',   sep: '\n', lsep: '\n', type: 'cfmoto', field: '', strip: '', jsonMode: 'array', identKey: 'userId', silent: true },
+  // 阿里云社区：developer.aliyun.com/developer/api/my/user/getUser 请求头 Cookie → aliyunWeb_data（多账号 @ 分隔）
+  { host: 'developer.aliyun.com',           domains: ['developer.aliyun.com'],                  label: '阿里云社区', env: 'aliyunWeb_data', sep: '@',  lsep: '\n', type: 'aliyun', field: '', strip: '', silent: true },
+  // 吉利汽车：app.geely.com/my/getActionPost 请求头 token + devicesn → geely_val（单账号 JSON 对象）
+  { host: 'app.geely.com',                  domains: ['app.geely.com'],                         label: '吉利汽车',   env: 'geely_val',     sep: '\n', type: 'geely',  field: '', strip: '', single: true, silent: true },
+  // 沃尔沃：apigateway.digitalvolvo.com/app/iam/api/v1/(auth|refreshToken=) 响应体 data.refreshToken → volvo_val
+  { host: 'apigateway.digitalvolvo.com',    domains: ['apigateway.digitalvolvo.com'],           label: '沃尔沃汽车', env: 'volvo_val',     sep: '\n', type: 'volvo',  field: '', strip: '', single: true, silent: true },
+  // 极氪：api-gw-toc.zeekrlife.com/.../user/info/query 请求头 authorization → zeekr_val
+  { host: 'api-gw-toc.zeekrlife.com',       domains: ['api-gw-toc.zeekrlife.com'],              label: '极氪汽车',   env: 'zeekr_val',     sep: '\n', type: 'zeekr',  field: '', strip: '', single: true, silent: true },
+  // 星星充电：gateway.starcharge.com/apph5/xcxApiV2/wechat/starPoint/sign 请求头 authorization/userid/x-uid → HISENSE_CPS（jwt,userId,wxopenId）
+  { host: 'gateway.starcharge.com',         domains: ['gateway.starcharge.com'],                label: '星星充电',   env: 'HISENSE_CPS',   sep: '\n', lsep: '\n', type: 'xxcd', field: '', strip: '', silent: true },
+  // hifini：hifini.com 请求头 Cookie（须含 bbs_token=）
+  { host: 'hifini.com',                     domains: ['hifini.com'],                            label: 'hifini',     env: 'hifini_KEY',    sep: '\n', lsep: '\n', type: 'cookie_with', need: 'bbs_token=', field: 'Cookie', strip: '', silent: true },
+  // 哔哩哔哩漫画：app.bilibili.com/x/v2/account/myinfo 头 x-bili-mid + Cookie(SESSDATA) + URL access_key → BILI_COMICS_CHECKIN（{account:{uid:{cookie,access_key}}}）
+  { host: 'app.bilibili.com',               domains: ['app.bilibili.com'],                      label: '哔哩哔哩漫画', env: 'BILI_COMICS_CHECKIN', sep: '\n', lsep: '\n', type: 'manga', field: '', strip: '', jsonMode: 'manga', silent: true },
+  // 建行生活：yunbusiness.ccb.com/(clp_coupon|clp_service)/txCtrl?txcode=(A3341A038|autoLogin) → JHSH_BODY / JHSH_LOGIN_INFO（| 分隔多账号）
+  { host: 'yunbusiness.ccb.com',            domains: ['yunbusiness.ccb.com'],                   label: '建行生活',   env: 'JHSH',          sep: '|',  lsep: '\n', type: 'jhsh', field: '', strip: '', silent: true },
+  // 永旺 Aeon：api.aeonbuy.com/.../silentWechatMiniLogin 响应体 data{mobile,token,nickname} → aeon_data（JSON 数组）
+  { host: 'api.aeonbuy.com',                domains: ['api.aeonbuy.com'],                       label: '永旺Aeon',   env: 'aeon_data',     sep: '\n', lsep: '\n', type: 'aeon', field: '', strip: '', jsonMode: 'array', identKey: 'mobile', silent: true },
+  // 万达智慧商业：www.wandawic.com/api/wic-member-application/api/user/queryUser 头 wic-member-token + 响应体 data.userId → wdzhsy_token（JSON 数组）
+  { host: 'www.wandawic.com',               domains: ['www.wandawic.com'],                      label: '万达智慧商业', env: 'wdzhsy_token', sep: '\n', lsep: '\n', type: 'wdzhsy', field: '', strip: '', jsonMode: 'array', identKey: 'userId', silent: true },
 ];
 
 // 需要拆分推送的变量：本地合并格式 -> 青龙多个独立变量（与 ql_sync.js 保持一致）
@@ -542,6 +568,122 @@ function pickValue(item) {
       if (!uv) return null;
       return auth + '##' + uv.trim();
     }
+    // ============ 2026-12-16 P0 批次（12 个青龙脚本）============
+    case 'cfmoto': {
+      // 春风摩托 cfmoto.js：cfmoto_data 是 JSON 数组 [{userId,avatar,token,userName}]，token=Cookie，userId 来自响应体 data.id
+      const ck = (h['cookie'] || '').trim();
+      if (!ck) return null;
+      let uid = '', nick = '', avatar = '';
+      try {
+        const j = JSON.parse(RESP_BODY || '{}');
+        const d = j.data || {};
+        if (d.id !== undefined && d.id !== null) uid = String(d.id);
+        nick = d.nickname || '';
+        avatar = d.photo || '';
+      } catch (e) {}
+      if (!uid) return null;
+      return JSON.stringify({ userId: uid, avatar: avatar, token: ck, userName: nick });
+    }
+    case 'aliyun': {
+      // 阿里云社区 aliyun_web.js：整段 Cookie（多账号 @ 分隔），必须带登录态字段
+      const ck = (h['cookie'] || '').trim();
+      if (!ck) return null;
+      if (!/(?:^|;\s*)(?:login_aliyunid|login_aliyunid_ticket|tfstk|csrf|login_aliyunid_pk)=/.test(ck)) return null;
+      return ck.replace(/[\r\n]+/g, '');
+    }
+    case 'ningji': {
+      // 柠季 ningji.js：请求头 x-token + campaignid（可选）+ 响应体 data.userInfo.cardInfo.cardId
+      if (LOWURL.indexOf('/campaign/display') === -1) return null;
+      const t = (h['x-token'] || '').trim();
+      if (!t || t.length < 16) return null;
+      let cardId = '';
+      try {
+        const j = JSON.parse(RESP_BODY || '{}');
+        cardId = String((((j.data || {}).userInfo || {}).cardInfo || {}).cardId || '');
+      } catch (e) {}
+      if (!cardId) return null;
+      const campaignId = (h['campaignid'] || '').trim();
+      const o = { cardId: cardId, campaignId: campaignId, token: t };
+      return JSON.stringify(o);
+    }
+    case 'geely': {
+      // 吉利汽车 geely.js：请求头 token + devicesn → geely_val={"token":"..","devicesn":".."}
+      const t = (h['token'] || h['authorization'] || '').replace(/^Bearer\s+/i, '').trim();
+      const d = (h['devicesn'] || '').trim();
+      if (!t || !d || t.length < 8) return null;
+      return JSON.stringify({ token: t, devicesn: d });
+    }
+    case 'volvo': {
+      // 沃尔沃 volvo.js：响应体 data.refreshToken → volvo_val={"refreshToken":".."}
+      let rt = '';
+      try { rt = String(((JSON.parse(RESP_BODY || '{}')).data || {}).refreshToken || ''); } catch (e) {}
+      if (!rt) { const m = URL_S.match(/refreshToken=([^&\s]+)/); if (m) rt = m[1]; }
+      if (!rt || rt.length < 16) return null;
+      return JSON.stringify({ refreshToken: rt });
+    }
+    case 'zeekr': {
+      // 极氪 zeekr.js：请求头 authorization（保留 Bearer 前缀，脚本直接送 Authorization 头）→ zeekr_val={"authorization":"Bearer .."}
+      const a = (h['authorization'] || '').trim();
+      if (!a || a.length < 20) return null;
+      return JSON.stringify({ authorization: a });
+    }
+    case 'xxcd': {
+      // 星星充电 xxcd.js：HISENSE_CPS=jwt,userId,wxopenId（请求头 authorization, userid, x-uid）
+      if (LOWURL.indexOf('starpoint/sign') === -1) return null;
+      const jwt = (h['authorization'] || '').trim();
+      const uid = (h['userid'] || '').trim();
+      const wid = (h['x-uid'] || '').trim();
+      if (!jwt || !uid) return null;
+      return jwt + ',' + uid + ',' + wid;
+    }
+    case 'manga': {
+      // 哔哩哔哩漫画 Manga.js：BILI_COMICS_CHECKIN={"account":{"<x-bili-mid>":{"cookie":"SESSDATA=..","access_key":".."}}}
+      const uid = (h['x-bili-mid'] || '').trim();
+      if (!uid) return null;
+      const ckRaw = h['cookie'] || '';
+      const cm = ckRaw.split(/(SESSDATA=[a-zA-Z0-9%_-]+)/)[1] || '';
+      const am = URL_S.match(/access_key=([a-zA-Z0-9_-]+)/);
+      const ak = am ? am[1] : '';
+      if (cm.indexOf('SESSDATA=') === -1 && !ak) return null;
+      const acc = {};
+      if (cm) acc.cookie = cm;
+      if (ak) acc.access_key = ak;
+      return JSON.stringify({ account: { [uid]: acc } });
+    }
+    case 'jhsh': {
+      // 建行生活 jhsh_checkIn.js：A3341A038 存 body+MID 到 JHSH_BODY；autoLogin 存 {DeviceId,MBCUserAgent,Body} 到 JHSH_LOGIN_INFO
+      if (/A3341A038/.test(URL_S)) {
+        if (!BODY) return null;
+        let b = BODY;
+        try { const j = JSON.parse(BODY); if (h['mid']) j.MID = h['mid']; b = JSON.stringify(j); } catch (e) {}
+        return 'BODY###' + b;
+      }
+      if (/autoLogin/i.test(URL_S)) {
+        const dev = h['deviceid'] || '', ua = h['mbc-user-agent'] || '';
+        if (!dev || !ua || !BODY) return null;
+        return 'LOGIN###' + JSON.stringify({ DeviceId: dev, MBCUserAgent: ua, Body: BODY });
+      }
+      return null;
+    }
+    case 'aeon': {
+      // 永旺 aeon_sign.js：响应体 data{mobile,token,nickname} → aeon_data JSON 数组 [{mobile,token,nickname}]
+      let d = null;
+      try { d = (JSON.parse(RESP_BODY || '{}')).data || null; } catch (e) {}
+      if (!d) return null;
+      const mobile = String(d.mobile || d.phone || '').trim();
+      const token = String(d.token || d.accessToken || '').trim();
+      if (!mobile || !token) return null;
+      return JSON.stringify({ mobile: mobile, token: token, nickname: String(d.nickname || '') });
+    }
+    case 'wdzhsy': {
+      // 万达智慧商业 wdzhsy.js：请求头 wic-member-token + 响应体 data.userId → wdzhsy_token JSON 数组 [{userId,token}]
+      const t = (h['wic-member-token'] || '').trim();
+      if (!t) return null;
+      let uid = '';
+      try { uid = String(((JSON.parse(RESP_BODY || '{}')).data || {}).userId || ''); } catch (e) {}
+      if (!uid) return null;
+      return JSON.stringify({ userId: uid, token: t });
+    }
     default: return null;
   }
 }
@@ -584,6 +726,25 @@ function pushToQinglong(item, cb) {
     cfg.token = tk;
     // 拆分型变量（NINEBOT -> NINEBOT_AUTHORIZATION + NINEBOT_DEVICE_ID）：逐目标 upsert 后回调
     const rule = SPLIT_RULES[item.env];
+    if (item.jsonMode) return pushJsonEnv(cfg, item, local, cb);
+    if (item.env === 'JHSH') {
+      const lines = local.split('\n');
+      let body = '', login = '';
+      lines.forEach((ln) => {
+        if (ln.indexOf('BODY###') === 0) body = ln.slice(7);
+        else if (ln.indexOf('LOGIN###') === 0) login = ln.slice(8);
+      });
+      const tasks = [];
+      if (body) tasks.push({ n: 'JHSH_BODY', v: body });
+      if (login) tasks.push({ n: 'JHSH_LOGIN_INFO', v: login });
+      if (!tasks.length) return cb(null);
+      (function next(i) {
+        if (i >= tasks.length) return cb(null);
+        const t = tasks[i++];
+        upsertEnvValue(cfg, t.n, t.v, '|', (err) => { if (err) return cb(err); next(i); });
+      })(0);
+      return;
+    }
     if (rule) {
       // joinSep 模式（单目标多字段）：每个账号的 pairSep 段用 joinSep 拼成一个值，多账号再用 sep 连接
       // 例：美的 wx_midea -> cookie#ucAccessToken；顾家 gjjj -> identityValue&openid&unionid
@@ -644,6 +805,55 @@ function setEnvValue(cfg, name, value, remarks, cb) {
   });
 }
 
+// JSON 型变量推送（cfmoto/aeon/wdzhsy 为 JSON 数组；Manga 为 {account:{uid:{...}}}；geely/volvo/zeekr 为单对象）
+// 与青龙现有 JSON 按身份键合并：已有同键则跳过，不覆盖（新值由值级自愈在本地覆盖后再推）
+function pushJsonEnv(cfg, item, local, cb) {
+  const name = item.env;
+  qlRequest(cfg, '/open/envs?searchValue=' + name, 'get', null, (e1, r1, d1) => {
+    let list = [];
+    try { list = JSON.parse(d1).data || []; } catch (ex) {}
+    const target = list.find((x) => x.name === name);
+    const remoteRaw = target ? (target.value || '').trim() : '';
+    const localLines = local.split('\n').map((s) => s.trim()).filter((s) => s && !/^TO_BE_FILLED$/i.test(s));
+    if (!localLines.length) return cb(null);
+    let merged; let changed = false;
+    if (item.jsonMode === 'manga') {
+      const remote = {};
+      try { Object.assign(remote, (JSON.parse(remoteRaw) || {}).account || {}); } catch (e) {}
+      localLines.forEach((ln) => {
+        try {
+          const a = (JSON.parse(ln) || {}).account || {};
+          Object.keys(a).forEach((uid) => { remote[uid] = Object.assign({}, remote[uid] || {}, a[uid]); changed = true; });
+        } catch (e) {}
+      });
+      merged = JSON.stringify({ account: remote });
+    } else if (item.jsonMode === 'array') {
+      const arr = [];
+      try { const a = JSON.parse(remoteRaw); if (Array.isArray(a)) arr.push(...a); } catch (e) {}
+      const key = item.identKey || 'id';
+      const have = new Set(arr.map((x) => String(x && x[key])));
+      localLines.forEach((ln) => {
+        try {
+          const o = JSON.parse(ln);
+          const k = String(o && o[key]);
+          if (k && k !== 'undefined' && !have.has(k)) { arr.push(o); have.add(k); changed = true; }
+        } catch (e) {}
+      });
+      merged = JSON.stringify(arr);
+    } else {
+      // 单对象（geely/volvo/zeekr）：只保留本地最新一个对象
+      try { merged = JSON.stringify(JSON.parse(localLines[localLines.length - 1])); changed = (remoteRaw !== merged); } catch (e) { return cb(null); }
+      if (remoteRaw && remoteRaw !== merged) changed = true;
+    }
+    if (!changed && target) return cb(null);
+    if (!target) {
+      return qlRequest(cfg, '/open/envs', 'post', [{ name: name, value: merged, remarks: 'Loon抓包' }], (e2) => cb(e2 ? '创建变量失败' : null));
+    }
+    if (remoteRaw === merged) return cb(null);
+    qlRequest(cfg, '/open/envs', 'put', { id: target.id, name: name, value: merged, remarks: target.remarks || 'Loon抓包' }, (e3) => cb(e3 ? '更新变量失败' : null));
+  });
+}
+
 // 按身份键合并 upsert 单个青龙变量（capture 与 sync 共用逻辑）
 function upsertEnvValue(cfg, name, value, sep, cb) {
   qlRequest(cfg, '/open/envs?searchValue=' + name, 'get', null, (e1, r1, d1) => {
@@ -690,6 +900,17 @@ function normalizeValue(item, v) {
   if (item.type === 'amap')     { try { const j = JSON.parse(v); return j.userId || j.sessionid || v; } catch (e) { return v; } } // 高德：userId 判重（sessionid 轮换走槽位覆盖）
   if (item.type === 'xmly')     { const m = v.match(/1&_token=([^;]+)/); return m ? m[1] : v; } // 喜马拉雅：1&_token 判重
   if (item.type === 'xdm')      { return v; }                                                 // 小豆苗：token 本身即身份
+  if (item.env === 'SMZDM_COOKIE') { const m = v.match(/smzdm_id=(\d+)/); if (m) return m[1]; }  // 什么值得买：只看 smzdm_id，同一账号不同 Cookie 串/编码变体只保留 1 段
+  // ===== 2026-12-16 P0 批次身份键 =====
+  if (item.type === 'cfmoto' || item.type === 'aeon' || item.type === 'wdzhsy') {
+    try { const j = JSON.parse(v); return String(j[item.identKey] || v); } catch (e) { return v; }
+  }
+  if (item.type === 'ningji')      { try { return String(JSON.parse(v).cardId || v); } catch (e) { return v; } }
+  if (item.type === 'manga')       { try { return Object.keys(JSON.parse(v).account || {})[0] || v; } catch (e) { return v; } }
+  if (item.type === 'xxcd')        { const p = v.split(','); return p[1] || v; }              // 星星充电：userId 段
+  if (item.type === 'aliyun')      { const m = v.match(/(?:^|;\s*)login_aliyunid=([^;\s]+)/); return m ? m[1] : v; }
+  if (item.type === 'geely' || item.type === 'volvo' || item.type === 'zeekr') return '__SINGLE__'; // 单账号 JSON：永远只保留 1 槽
+  if (item.type === 'jhsh')        { const i = v.indexOf('###'); return i === -1 ? v : v.slice(0, i); } // BODY / LOGIN 各只留 1 槽
   // 小程序多字段（本地 value 里用 ## 分隔）：取每账号唯一的那一段做身份，避免 token 轮换被当成新账号反复追加
   if (item.type === 'wxmidea')  { const m = v.match(/uid=([^;\s]+)/); return m ? m[1] : v; }   // 美的：Cookie 里的 uid
   if (item.type === 'jdfls')    { const p = v.split('##'); return p[1] || v; }                   // 健达：KUMI-TOKEN（PROJECT-ID 是全账号共用项目号，不能判重）
