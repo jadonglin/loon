@@ -367,7 +367,7 @@ const wechat = new WeChatServer({
 
 **携程签到（cron 438, 变量 CTRIP_BODY,CTRIP_HEADER）**
 - `Loon抓包方法(原版cookie重写可用):`
-- `抓包: 微信打开"携程"小程序->我的->签到, 触发 https://m.ctrip.com/restapi/soa2/16575/signin 请求即抓到（BODY 长度需 ≥20，且必须带 cookie/token/authorization 之一）`
+- `抓包: 微信打开"携程"小程序->我的->签到, 触发 https://m.ctrip.com/restapi/soa2/16575/signin 请求即抓到（2026-12-16 已放宽：路径匹配 /restapi/soa2* 且含 signin/checkin，请求头全量保留去掉 hop-by-hop，body 需可 JSON.parse）`
 - `CTRIP_BODY    signin请求完整body(JSON字符串)`
 - `CTRIP_HEADER  signin请求完整headers(JSON字符串)`
 - `const options = { url: 'https://m.ctrip.com/restapi/soa2/16575/signin', headers: JSON.parse(headerVal), body: JSON.parse(bodyVal) }`
@@ -515,7 +515,8 @@ const wechat = new WeChatServer({
 
 **摩托范（cron 46, 变量 见下）**
 - `变量名 ：mtf`
-- `抓域名 api.58moto.com 下请求中 token和uid 的值填入变量 用#连接  多账户&或换行`
+- `抓域名 api.58moto.com（header token + form body uid=）或 jsapi.58moto.com（form body token=&uid=）下请求中 token和uid 的值填入变量 用#连接  多账户&或换行`
+- `2026-12-16：uid 改为 form body(uid=)/URL/请求头/响应体多路提取，旧逻辑在「header token + body uid=」形态下 uid 取空成 token#；jsapi.58moto.com 已纳入抓取与 MitM`
 - `2026-12-16：抓包已按 uid 判重（同账号换 token 只覆盖原行），TO_BE_FILLED 占位符会被过滤`
 - `//做任务需要wtoken逆向 不想写`
 
@@ -831,21 +832,24 @@ Loon 的 `*.smzdm.com` **不匹配** `smzdm.com` 裸域，这是纯字符串后�
 | 任务 | cron | 变量 | 当前状态 | 真实原因 | 要去哪里触发一次 |
 |---|---:|---|---|---|---|
 | 夸克 | 49 | `COOKIE_QUARK` | ✅ 已修并实测通过 | 变量值是**裸 URL**，`quark.py` 按 `;` 拆段再按 `=` 取键，读不到 `url` → kps/sign/vcode 全空 | 夸克 App/网盘 → 进入「奖励/抽奖」页触发 `drive-m.quark.cn/1/clouddrive/act/growth/reward` |
-| 摩托范 | 46 | `mtf` | ⚠️ 抓到过，token 已过期 | 历史多段重复（同 uid `1296520` 3 段混用 `&`/`@@`）；现已按 uid 归并成 1 段 | 重登 App → 我的页，抓 `api.58moto.com` 请求的 `token` + `uid` |
-| 携程 | 438 | `CTRIP_BODY` `CTRIP_HEADER` | ❌ 仍是占位符 | 从未触发过 `m.ctrip.com/restapi/soa2/16575/signin` | 微信打开「携程」小程序 → 我的 → 签到，点一下签到按钮 |
-| PP停车 | 432 | `pp_token` | ❌ 仍是占位符 | 从未命中；占位符被当账号时会崩 `split('#')[1]` | PP停车 App 进入车位/缴费页，请求要带 `Authorization: Bearer eyJ…` + 11 位手机号（URL/body/phone 头任一） |
-| 春风摩托 | 442 | `cfmoto_data` | ❌ 变量不存在 | 从未命中 `c.cfmoto.com/jv/user/user_info`（需同时有 Cookie 头 + 响应 `data.id`） | 春风动力 App → 我的页，触发 user_info |
-| 永旺 Aeon | 452 | `aeon_data` | ❌ 变量不存在 | 从未命中 `api.aeonbuy.com` 的 `silentWechatMiniLogin` 响应 `data{mobile,token}` | Aeon 永旺小程序 → 会员/签到页 |
-| 柠季 | 444 | `ningji_data` | ❌ 变量不存在 | 从未命中 + 原 MAP 字段名写错（`jsonKind/jsonKey` → 已改 `jsonMode/identKey` 并补 `lsep`） | 柠季小程序 → 顶部轮播图「签到」活动页，抓 `pos.meituan.com/api/v1/crm/frontend/campaign/display` |
-| 星星充电 | 448 | `HISENSE_CPS` | ❌ 变量不存在 | 从未命中 `gateway.starcharge.com/.../starPoint/sign`（需 `authorization` + `userid`） | 星星充电小程序 → 积分签到页 |
+| 摩托范 | 46 | `mtf` | ✅ 已按源码修（等触发） | 旧 `case 'moto'` 只认 `?token=`/`?uid=`，真实请求是 header `token` + body `uid=1296520`（无前导 ? 或 &）→ uid 取空产出 `token#` | 重登「摩托范」App → 我的页（触发 `api.58moto.com/user/center/info/principal`），或签到/抽奖页（`jsapi.58moto.com/coins/turntable/activity/draw`，body 带 `token=&uid=`） |
+| 携程 | 438 | `CTRIP_BODY` `CTRIP_HEADER` | ✅ 已按源码修（等触发） | 旧逻辑写死 `/restapi/soa2/16575/signin`，且请求头只留固定白名单 + 强制含 cookie/token/authorization，小程序自定义鉴权头会被整条丢弃 | 微信打开「携程」小程序 → 我的 → 签到，点一下签到按钮（任何 `/restapi/soa2*` 含 signin/checkin 的请求都能抓） |
+| PP停车 | 432 | `pp_token` | ✅ 已按源码修（等触发） | 旧逻辑强制 URL/body 里要有 11 位手机号，但 `whoami` 只有 `Authorization: Bearer eyJ…`、`660pp` 只有 `rest_api_token` 头 → 永不命中；且 `pp_token` 的 phone 段只是脚本 `PPark_data.json` 的缓存 key，不校验格式 | PP停车 App 登录后进「我的/车位/缴费」任一请求（`user-api.4pyun.com/rest/2.0/user/whoami` 或 `api.660pp.com/rest/1.6/...`）即可，手机号会从 JWT payload 的 identity/phone/mobile/sub 或 payload 前段自动生成稳定 key |
+| 春风摩托 | 442 | `cfmoto_data` | ✅ 核对一致（未改） | 脚本 `getCookie` 读 `$request.headers.cookie` + 响应体 `data{id,nickname,photo}`，按 `userId` find 更新/追加；cron 端 `JSON.parse(userCookie)` 按 JSON 数组解析（`envSplitor=["@"]` 只是非 JSON 时的 fallback） | 春风动力 App → 我的页，触发 `c.cfmoto.com/jv/user/user_info`（http-response，需 Cookie 头 + 响应 `data.id`） |
+| 永旺 Aeon | 452 | `aeon_data` | ✅ 核对一致（未改） | 脚本 `GetCookie` 读响应 `data{mobile,token,nickname}`，按 mobile find 更新/追加，写 `aeon_data` JSON 数组，与插件完全一致 | Aeon 永旺小程序 → 会员/签到页，触发 `silentWechatMiniLogin` 响应 |
+| 柠季 | 444 | `ningji_data` | ✅ 核对一致（未改） | 脚本读请求头 `x-token`/`campaignid` + 响应 `data.userInfo.cardInfo.cardId`，按 cardId 更新/追加写 JSON 数组；`campaignId` 脚本里硬编码 `1009719221`，抓包的 campaignid 兜底即可 | 柠季小程序 → 顶部轮播图「签到」活动页，触发 `pos.meituan.com/api/v1/crm/frontend/campaign/display` |
+| 星星充电 | 448 | `HISENSE_CPS` | ✅ 已按源码修（等触发） | 脚本只支持单账号（`main` 里 `xxcdCookie.split(',')` 取 3 段），旧配置多行会写坏 2 号账号；已固定单槽（换号即覆盖）。`http-request` 已补 `requires-body` | 星星充电小程序 → 积分签到页，触发 `gateway.starcharge.com/apph5/xcxApiV2/wechat/starPoint/sign`（头 `authorization`/`userid`/`x-uid`） |
 | 万达智慧商业 | 453 | `wdzhsy_token` | ⛔ 已按要求禁用 | — | — |
 
 **两条硬性要求（2026-12-16）**
 
 1. **夸克的 `COOKIE_QUARK` 写法**：必须是 `url=<整段URL>`（或官方格式 `user=张三; url=https://…&kps=..&sign=..&vcode=..;`）。整段 URL 要同时含 `kps` / `sign` / `vcode` 三个参数，缺一即「❌ 签到异常: 获取成长信息失败」。多账号用换行或 `&&` 分隔。
 2. **摩托范 `mtf` 按 uid 判重**：`token#uid` 的多账号用 `&` 拼接，同一账号换 token 只会覆盖原行（不再追加）。
+3. **星星充电 `HISENSE_CPS` 只支持单账号**：`xxcd.js` 里 `xxcdCookie.split(',')` 只取 `token[0..2]` 三段，多行数据会把 2 号账号拼成脏 token。插件已固定单槽（后抓的覆盖前面的），脚本本身要新增账号需自行改造。
+4. **PP停车 `pp_token` 的 phone 段只是缓存 key**：脚本 `re.split("@|&")` 后按 `#` 拆 `phone` 与 `token`，`phone` 只用于 `PPark_data.json` 文件名内 key 与日志，不校验是否为真实手机号——所以插件从 JWT 里取不到手机号时会生成 `uid_<payload前段>` 也能正常用。
+5. **携程 `CTRIP_BODY` 必须能 `JSON.parse`**：抓包脚本会对 body 做 `JSON.parse` 校验，非 JSON 请求体直接跳过不收。
 
-**改完插件怎么生效**：本次指纹已升到 `?v=nomiss13`。手机 Loon 需要**刷新/重装插件**（拿到新版 `?v=nomiss13` 的脚本）后再去对应页面触发一次，Loon 才会缓存到新脚本——不升指纹的话 Loon 会一直用旧缓存。
+**改完插件怎么生效**：本次指纹已升到 `?v=nomiss14`。手机 Loon 需要**刷新/重装插件**（拿到新版 `?v=nomiss14` 的脚本）后再去对应页面触发一次，Loon 才会缓存到新脚本——不升指纹的话 Loon 会一直用旧缓存。
 
 ---
 

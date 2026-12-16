@@ -166,17 +166,19 @@ function identKeyOf(name, v) {
     const seg = t.split('#');
     return seg[0] ? 'pp:' + seg[0] : t;
   }
-  // 星星充电：jwt,userId,wxopenId，按 userId 判重
+  // 星星充电：jwt,userId,wxopenId —— xxcd.js 脚本只支持单账号（split(',') 取 3 段），永远只保留 1 槽
   if (name === 'HISENSE_CPS') {
-    const seg = t.split(',');
-    return seg[1] ? 'xxcd:' + seg[1] : t;
+    return '__SINGLE__';
   }
   return t;
 }
 
 function normalizeLocal(name, v, sep) {
   const lsep = LOCAL_SEP[name] || '@@';
-  return String(v || '').split(lsep).map((s) => s.trim()).filter((s) => s).join(sep);
+  const parts = String(v || '').split(lsep).map((s) => s.trim()).filter((s) => s);
+  // 星星充电脚本只支持单账号：历史本地若残留多行，只取最后一条（最新抓到的）
+  if (name === 'HISENSE_CPS' && parts.length > 1) return parts[parts.length - 1];
+  return parts.join(sep);
 }
 
 function upsertEnv(cfg, name, value, results, done) {
