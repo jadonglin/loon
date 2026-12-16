@@ -40,6 +40,9 @@ const MAP = [
   { host: 'gateway.kugou.com',             domains: ['gateway.kugou.com'],                     label: '酷狗概念版', env: 'KG_CK',         sep: '&',  type: 'kugou',   field: '', strip: '', silent: true },
   { host: 'api-saas.miniso.com',           domains: ['api-saas.miniso.com', 'api.multibrands.miniso.com'], label: '名创优品', env: 'MINISO_CK', sep: '&', type: 'miniso', field: '', strip: '' },
   { host: 'api.hellobike.com',             domains: ['api.hellobike.com', 'app.hellobike.com'], label: '哈啰',       env: 'HELLOBIKE_CK',  sep: '&',  type: 'hellobike', field: '', strip: '', silent: true },
+  // WorkBuddy 刷新接口响应（copilot.tencent.com 的 /v2/plugin/auth/token/refresh）→ 自动带出 手机号:AT:RT
+  // ⚠️ 必须排在 CodeBuddy/WorkBuddy 两条之前：MAP.find 取首个命中
+  { host: 'token/refresh',                domains: ['copilot.tencent.com'],                   label: 'WorkBuddy续期', env: 'WORKBUDDY_REFRESH_TOKEN', sep: '\n', lsep: '\n', type: 'workbuddyrt', field: '', strip: '', silent: true },
   { host: 'www.codebuddy.cn',              domains: ['codebuddy.cn'],                          label: 'CodeBuddy',  env: 'WORKBUDDY_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
   { host: 'www.workbuddy.cn',              domains: ['workbuddy.cn'],                          label: 'WorkBuddy',  env: 'WORKBUDDY_CN_TOKEN', sep: '\n', type: 'workbuddy', field: '', strip: '', silent: true },
   { host: 'kuaishou.com',                  domains: ['api.kuaishou.com', 'www.kuaishou.com', 'nebula.kuaishou.com'], label: '快手极速版', env: 'ks_ck', sep: '\n', type: 'ksck', field: 'Cookie', strip: '', silent: true },
@@ -194,6 +197,18 @@ function _b64d(s) {
     }
   }
   try { return decodeURIComponent(escape(out)); } catch (e) { return out; }
+}
+
+// 解析 JWT payload（Base64Url）；非 JWT 返回 null。用于区分 WorkBuddy 登录 AT / 短时发布 token
+// 注意：_b64d 不补 '=' 填充，长度 mod 4 为 2/3 时尾部会解错，这里先补齐再解
+function wbJwtPayload(tok) {
+  try {
+    const parts = String(tok).split('.');
+    if (parts.length < 2) return null;
+    let seg = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (seg.length % 4) seg += '=';
+    return JSON.parse(_b64d(seg));
+  } catch (e) { return null; }
 }
 
 function pickValue(item) {
@@ -356,13 +371,37 @@ function pickValue(item) {
       return t + '#' + (city || '0') + '#' + (ad || '0');
     }
     case 'workbuddy': {
-      // WorkBuddy(CodeBuddy)：Authorization Bearer + X-User-Id -> 存 token##uid（注意青龙脚本读 token.json，此变量仅存档提醒用）
+      // WorkBuddy(CodeBuddy)：只要登录态 AT（typ=Bearer / aud=account），
+      // 丢弃 aud=cf-publish（iss=agentserver）的 30 分钟短 token —— 那个不是登录凭据，混进变量会污染整段值
       const auth = h['authorization'] || '';
       if (auth.indexOf('Bearer ') === -1) return null;
       const tok = auth.replace(/^Bearer\s+/i, '').trim();
       if (tok.length < 20) return null;
-      const uid = h['x-user-id'] || '';
+      const jp = wbJwtPayload(tok);
+      if (jp) {
+        if (String(jp.aud || '').indexOf('cf-publish') !== -1) return null;
+        if (jp.typ && String(jp.typ) !== 'Bearer') return null;
+      }
+      const uid = h['x-user-id'] || (jp && jp.sub ? jp.sub : '');
       return tok + (uid ? '##' + uid : '');
+    }
+    case 'workbuddyrt': {
+      // WorkBuddy 刷新接口响应：data.accessToken + data.refreshToken -> 手机号:AT:RT（lzwme 日任务续期用）
+      if (!RESP_BODY) return null;
+      if (LOWURL.indexOf('token/refresh') === -1) return null;
+      let j;
+      try { j = JSON.parse(RESP_BODY); } catch (e) { return null; }
+      const inner = (j && j.data) || {};
+      const at = inner.accessToken || inner.access_token || '';
+      const rt = inner.refreshToken || inner.refresh_token || '';
+      if (!at || String(at).indexOf('.') === -1) return null;
+      const ja = wbJwtPayload(at) || {};
+      const phone = String(ja.preferred_username || '').replace(/[^0-9A-Za-z@._+-]/g, '');
+      const parts = [];
+      if (phone) parts.push(phone);
+      parts.push(at);
+      if (rt) parts.push(rt);
+      return parts.join(':');
     }
     case 'jrtt': {
       // 今日头条极速版：luckycat/lite/v1/task/page_data 请求的整段 Cookie（青龙 jrttjsbHeader，多账号 @ 分隔）
@@ -899,6 +938,21 @@ function normalizeValue(item, v) {
   if (item.type === 'shuqi')    { const m = v.match(/user_id=([^;@]+)/i);   return m ? m[1] : v; } // 书旗：user_id 判重
   if (item.type === 'amap')     { try { const j = JSON.parse(v); return j.userId || j.sessionid || v; } catch (e) { return v; } } // 高德：userId 判重（sessionid 轮换走槽位覆盖）
   if (item.type === 'xmly')     { const m = v.match(/1&_token=([^;]+)/); return m ? m[1] : v; } // 喜马拉雅：1&_token 判重
+  if (item.type === 'workbuddy') {
+    // 同一账号换 AT 只留 1 槽：优先 ## 后的 uid，其次 JWT 的 sub / preferred_username
+    const seg = v.split('##');
+    if (seg[1]) return seg[1];
+    const jp = wbJwtPayload(seg[0]);
+    if (jp) return String(jp.sub || jp.preferred_username || v);
+    return v;
+  }
+  if (item.type === 'workbuddyrt') {
+    // 手机号:AT:RT → 取 JWT sub 做身份（手机号可能缺失，故先找含 '.' 的段当 AT）
+    const segs = v.split(':');
+    const atSeg = segs.find((x) => x.indexOf('.') !== -1) || v;
+    const jp = wbJwtPayload(atSeg) || {};
+    return String(jp.sub || segs[0] || v);
+  }
   if (item.type === 'xdm')      { return v; }                                                 // 小豆苗：token 本身即身份
   if (item.env === 'SMZDM_COOKIE') { const m = v.match(/smzdm_id=(\d+)/); if (m) return m[1]; }  // 什么值得买：只看 smzdm_id，同一账号不同 Cookie 串/编码变体只保留 1 段
   // ===== 2026-12-16 P0 批次身份键 =====

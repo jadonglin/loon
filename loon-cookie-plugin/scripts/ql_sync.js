@@ -40,6 +40,8 @@ const SEP = {
   'Keep': '\n', 'SHANGOU_CK': '\n', 'KG_CK': '&', 'MINISO_CK': '&', 'HELLOBIKE_CK': '&', 'WORKBUDDY_TOKEN': '\n',
   'jd_wskey': '\n', 'pdd_apple': '\n',
   'jrttjsbHeader': '@', 'shuqiCookie': '@', 'GD_Val': '\n', 'WORKBUDDY_CN_TOKEN': '\n', 'jrttjsbUA': '@',
+  // WorkBuddy 刷新响应（手机号:AT:RT）与转换器用的 ZZ_WORKBUDDY（AT##uid##RT）
+  'WORKBUDDY_REFRESH_TOKEN': '\n', 'ZZ_WORKBUDDY': '\n',
   // 2026-12-15 第三批（喜马拉雅极速版 / 小豆苗）
   'XMLY_SPEED_COOKIE': '\n', 'XDM_Header': '@',
   'ZZ_SHYP_TOKEN': '\n', 'ZZ_KANXUE_CK': '\n', 'ZZ_HRT_TOKEN': '\n', 'ZZ_ERKE': '\n',
