@@ -56,7 +56,7 @@
 
 1. **Loon → 配置 → 插件 → 安装插件**，填下面的远程地址（推荐，更新自动生效）；也可以直接粘贴 `.plugin` 全文：
    - 主版本（脚本走 GitHub raw）：`https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/loon_ql_cookie.plugin`
-   - CDN 版（脚本走 jsDelivr，**raw 连不上时用这个**）：`https://fastly.jsdelivr.net/gh/jadonglin/loon@master/loon-cookie-plugin/loon_ql_cookie.cdn.plugin`
+   - CDN 版（脚本走 jsDelivr，**raw 连不上时用这个**）：`https://fastly.jsdelivr.net/gh/jadonglin/loon@f82f58a7af323a5500c82ae7644ff0965c54c7b3/loon-cookie-plugin/loon_ql_cookie.cdn.plugin`
    - 两版只差脚本下载地址，功能完全一致。
 2. **填写参数（关键步骤）**：安装完成后，在插件列表里**点击插件名称**进入插件详情页 →「**参数**」区域会显示 `ql_url`、`ql_token` 两项 → 点击填写：
    - `ql_url`：青龙地址，如 `http://192.168.2.10:5700`（**不要带末尾斜杠**）
@@ -111,7 +111,7 @@ git add loon-cookie-plugin && git commit -m "update loon-cookie-plugin" && git p
 
 发布后，插件安装链接：
 - raw：`https://raw.githubusercontent.com/jadonglin/loon/master/loon-cookie-plugin/loon_ql_cookie.plugin`
-- CDN：`https://fastly.jsdelivr.net/gh/jadonglin/loon@master/loon-cookie-plugin/loon_ql_cookie.cdn.plugin`（raw 被墙/超时用这个）
+- CDN：`https://fastly.jsdelivr.net/gh/jadonglin/loon@f82f58a7af323a5500c82ae7644ff0965c54c7b3/loon-cookie-plugin/loon_ql_cookie.cdn.plugin`（raw 被墙/超时用这个）
 
 ## 八、安全提醒
 
