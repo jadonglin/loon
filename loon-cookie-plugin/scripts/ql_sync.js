@@ -188,11 +188,14 @@ function upsertEnv(cfg, name, value, results, done) {
     const rule = SPLIT_RULES[n];
     if (n === 'JHSH') {
       // 建行生活：本地行形如 BODY###<json> / LOGIN###<json> → 拆成 JHSH_BODY 与 JHSH_LOGIN_INFO（| 分隔多账号）
+      const bs = [], ls = [];
       v.split('\n').forEach((ln) => {
         const t = ln.trim();
-        if (t.indexOf('BODY###') === 0) pending.push({ name: 'JHSH_BODY', value: t.slice(7) });
-        else if (t.indexOf('LOGIN###') === 0) pending.push({ name: 'JHSH_LOGIN_INFO', value: t.slice(8) });
+        if (t.indexOf('BODY###') === 0) bs.push(t.slice(7));
+        else if (t.indexOf('LOGIN###') === 0) ls.push(t.slice(8));
       });
+      if (bs.length) pending.push({ name: 'JHSH_BODY', value: bs.join('|') });
+      if (ls.length) pending.push({ name: 'JHSH_LOGIN_INFO', value: ls.join('|') });
       return;
     }
     if (rule) {

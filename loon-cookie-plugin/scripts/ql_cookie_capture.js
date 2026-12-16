@@ -729,14 +729,14 @@ function pushToQinglong(item, cb) {
     if (item.jsonMode) return pushJsonEnv(cfg, item, local, cb);
     if (item.env === 'JHSH') {
       const lines = local.split('\n');
-      let body = '', login = '';
+      const bodies = [], logins = [];
       lines.forEach((ln) => {
-        if (ln.indexOf('BODY###') === 0) body = ln.slice(7);
-        else if (ln.indexOf('LOGIN###') === 0) login = ln.slice(8);
+        if (ln.indexOf('BODY###') === 0) bodies.push(ln.slice(7));
+        else if (ln.indexOf('LOGIN###') === 0) logins.push(ln.slice(8));
       });
       const tasks = [];
-      if (body) tasks.push({ n: 'JHSH_BODY', v: body });
-      if (login) tasks.push({ n: 'JHSH_LOGIN_INFO', v: login });
+      if (bodies.length) tasks.push({ n: 'JHSH_BODY', v: bodies.join('|') });
+      if (logins.length) tasks.push({ n: 'JHSH_LOGIN_INFO', v: logins.join('|') });
       if (!tasks.length) return cb(null);
       (function next(i) {
         if (i >= tasks.length) return cb(null);
