@@ -77,6 +77,17 @@ const SPLIT_RULES = {
   'HTMWG': { localSep: '@@', pairSep: '##', sep: '\n', targets: ['htmwg'], joinSep: '&' },
 };
 
+// 本地持久化里多账号的分隔符（与抓包脚本 MAP 的 lsep 一致；未列出的默认 @@）
+const LOCAL_SEP = {
+  'jrttjsbHeader': '\n', 'shuqiCookie': '\n', 'GD_Val': '\n', 'XDM_Header': '\n', 'jd_wskey': '\n',
+};
+
+// 把本地存储的原始串（按 lsep 分隔）转成青龙变量用的分隔格式
+function normalizeLocal(name, v, sep) {
+  const lsep = LOCAL_SEP[name] || '@@';
+  return String(v || '').split(lsep).map((s) => s.trim()).filter((s) => s).join(sep);
+}
+
 function upsertEnv(cfg, name, value, results, done) {
   qlRequest(cfg, '/open/envs?searchValue=' + name, 'get', null, (e1, r1, d1) => {
     if (e1) { results.push('❌ ' + name + ' 查询失败'); return done(); }
@@ -146,7 +157,7 @@ function upsertEnv(cfg, name, value, results, done) {
       if (devs.some((d) => d)) pending.push({ name: rule.targets[1], value: devs.join(rule.sep) });
       return;
     }
-    pending.push({ name: n, value: v });
+    pending.push({ name: n, value: normalizeLocal(n, v, SEP[n] || '&') });
   });
   if (!pending.length) {
     $notification.post('🟡 青龙同步', '本地无已捕获 Cookie', '先打开对应 App 登录一次');
