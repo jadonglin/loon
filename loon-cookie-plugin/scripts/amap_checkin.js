@@ -27,13 +27,20 @@ function getCfg() {
   const accounts = raw.split('\n').map((s) => s.trim()).filter((s) => s);
   const n = accounts.length;
   let detail = '';
+  let bad = 0;
   try {
     accounts.forEach((line, i) => {
       const j = JSON.parse(line);
-      detail += (i + 1) + '. userId=' + (j.userId || '?') + ' sessionid=' + String(j.sessionid || '?').slice(0, 8) + '…\n';
+      if (!j.userId || !j.adiu) bad++;
+      detail += (i + 1) + '. userId=' + (j.userId || '?') + ' adiu=' + (j.adiu || '?') + ' sessionid=' + String(j.sessionid || '?').slice(0, 8) + '…\n';
     });
   } catch (e) {
     detail = '凭据格式异常：' + e.message;
+  }
+  if (bad) {
+    $notification.post('🟡 高德地图凭据不完整', bad + '/' + n + ' 个账号缺 uid/adiu',
+      detail + '\n请打开高德App → 打车 → 福利中心 再操作一次（uid/adiu 只在响应体里，规则必须是 http-response）');
+    return $done({});
   }
   $notification.post('✅ 高德地图凭据检查', n + ' 个账号凭据就绪', detail + '\n签到本体在青龙侧执行（环境变量 GD_Val）');
   $done({});
