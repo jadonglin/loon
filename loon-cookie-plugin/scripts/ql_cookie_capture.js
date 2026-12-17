@@ -34,7 +34,10 @@ const MAP = [
   { host: 'meituan.com',                   domains: ['meituan.com', 'meituan.cn', 'meituan.net'], label: '美团',     env: 'meituanCookie', sep: '\n', type: 'meituan', field: '', strip: '', rotKey: '^.{0,8}' },
   { host: 'wx.10086.cn',                   domains: ['wx.10086.cn'],                           label: '中国移动',   env: 'chinaMobile',   sep: '&',  type: 'cookie_value', need: 'QWHD_SESSION_TOKEN', field: 'Cookie', strip: '' },
   { host: '10010.com',                     domains: ['10010.com', 'wo.cn'],                    label: '中国联通',   env: 'chinaUnicom',   sep: '&',  type: 'header', field: 'Cookie', strip: '' },
-  { host: 'sf-express.com',                domains: ['sf-express.com'],                        label: '顺丰速运',   env: 'sfsyUrl',       sep: '&',  type: 'header', field: 'Cookie', strip: '' },
+  // 顺丰速运：只从 Cookie 里抽登录态三字段 sessionId / _login_mobile_ / _login_user_id_（可选 suuid），
+  // 拼成 sfsy.py 直接可用的 `sessionId=xxx; _login_mobile_=xxx; _login_user_id_=xxx`；
+  // 同域其它请求里的埋点/风控 Cookie（HWWAFSESID、HWWAFSESTIME、sensorsdata*、sajssdk*、HSESSION…）一律丢弃
+  { host: 'mcs-mimp-web.sf-express.com',    domains: ['mcs-mimp-web.sf-express.com'],          label: '顺丰速运',   env: 'sfsyUrl',       sep: '&',  type: 'sfsy',   field: 'Cookie', strip: '', silent: true },
   { host: 'kiwa-tech.com',                 domains: ['superapp-public.kiwa-tech.com'],         label: '海底捞',     env: 'hdl',           sep: '&',  type: 'hdl',     field: '', strip: '' },
   { host: 'huazhu.com',                    domains: ['huazhu.com'],                            label: '华住会',     env: 'huazhu',        sep: '&',  type: 'huazhu',  field: '', strip: '' },
   { host: 'api.gotokeep.com',              domains: ['api.gotokeep.com'],                      label: 'Keep',       env: 'Keep',          sep: '\n', type: 'header', field: 'authorization', strip: 'Bearer ' },
@@ -305,9 +308,41 @@ function wbJwtPayload(tok) {
   } catch (e) { return null; }
 }
 
+// 顺丰 sfsyUrl 有效性判定：一段必须同时含 sessionId= 与 _login_mobile_=（且非 xxx 占位），
+// 用于过滤旧版插件推上来的整段 Cookie（埋点/风控碎片）与「请重新抓包」占位文案
+function isSfsyValidPart(s) {
+  const t = String(s || '');
+  if (!t || /请重新抓包|TO_BE_FILLED/i.test(t)) return false;
+  const sid = (t.match(/(?:^|[;\s])sessionId=([^;\s]+)/) || [])[1] || '';
+  const phone = (t.match(/(?:^|[;\s])_login_mobile_=([^;\s]+)/) || [])[1] || '';
+  const bad = (x) => !x || /^xxx$/i.test(x);
+  return !bad(sid) && !bad(phone);
+}
+
 function pickValue(item) {
   const h = lowerKeys(HDRS);
   switch (item.type) {
+    case 'sfsy': {
+      // 顺丰：登录态 Cookie 只在 mcs-mimp-web 业务请求里，且常与埋点 Cookie 混在同一串；
+      // 只抽三个登录字段（suuid 有则附带）。兼容 HTTP/2 把 Cookie 拆成多个同名头（cookie / cookie#1…）
+      // 只认会员业务域名 mcs-mimp-web.sf-express.com，其它 sf-express 子域（埋点/官网/H5）一律忽略
+      if (LOWURL.indexOf('mcs-mimp-web.sf-express.com') === -1) return null;
+      const srcs = jdCookieSources();
+      let sid = '', phone = '', uid = '', suuid = '';
+      for (let i = 0; i < srcs.length; i++) {
+        if (!sid) sid = jdCookieField(srcs[i], ['sessionId']);
+        if (!phone) phone = jdCookieField(srcs[i], ['_login_mobile_']);
+        if (!uid) uid = jdCookieField(srcs[i], ['_login_user_id_']);
+        if (!suuid) suuid = jdCookieField(srcs[i], ['suuid']);
+      }
+      // sessionId 与 _login_mobile_ 必须同时存在（sfsy.py 的 is_ck_valid 判据），否则视为未登录/纯埋点请求
+      const ok = (x) => !!x && !/[\s\u0080-\uffff]/.test(x) && !/^(xxx|undefined|null|test)$/i.test(x);
+      if (!ok(sid) || !ok(phone)) return null;
+      const parts = ['sessionId=' + sid, '_login_mobile_=' + phone];
+      if (ok(uid)) parts.push('_login_user_id_=' + uid);
+      if (ok(suuid)) parts.push('suuid=' + suuid);
+      return parts.join('; ');
+    }
     case 'header':
     case 'cookie_with': {
       let v = h[item.field.toLowerCase()] || '';
@@ -1101,9 +1136,11 @@ function upsertEnvValue(cfg, name, value, sep, cb, identFn) {
     try { list = JSON.parse(d1).data || []; } catch (ex) {}
     const target = list.find((x) => x.name === name);
     const remoteVal = target ? (target.value || '') : '';
-    // 过滤青龙里的占位值（TO_BE_FILLED），否则占位会被当成一个「账号」与新抓到的值叠加
-    const remoteParts = remoteVal ? remoteVal.split(sep).filter((s) => s && !/^TO_BE_FILLED$/i.test(s.trim())) : [];
-    const localParts = value.split(sep).filter((s) => s);
+    // 过滤青龙里的占位值（TO_BE_FILLED），否则占位会被当成一个「账号」与新抓到的值叠加；
+    // 顺丰 sfsyUrl 额外清洗：旧版插件推上去的整段 Cookie（埋点碎片）/「请重新抓包」占位段一并丢弃，避免永远残留在环境变量里
+    const clean = (name === 'sfsyUrl') ? isSfsyValidPart : (() => true);
+    const remoteParts = remoteVal ? remoteVal.split(sep).filter((s) => s && !/^TO_BE_FILLED$/i.test(s.trim()) && clean(s)) : [];
+    const localParts = value.split(sep).filter((s) => s && clean(s));
     // identFn 提供时按「身份键」合并（同账号轮换只覆盖该行，不再无限追加）；
     // 未提供则退回整值比对（保持老行为，其它 App 不受影响）
     const keyOf = identFn || ((x) => String(x).trim());
@@ -1148,6 +1185,10 @@ function throttleNotify(item, reason) {
 // 目标：同一账号的值应当稳定可比（哈啰 city/ad 随定位变、部分 App token 带时间戳后缀）
 function normalizeValue(item, v) {
   if (item.type === 'hellobike') return v.split('#')[0];      // 哈啰：token 段判重（city/ad 不参与）
+  if (item.type === 'sfsy') {                                  // 顺丰：按 _login_mobile_ 手机号判重（同账号 sessionId 轮换/换设备只留 1 槽）
+    const m = v.match(/_login_mobile_=([^;\s]+)/);
+    return m ? 'sf:' + m[1] : v;
+  }
   if (item.type === 'moto')     return v.split('#')[1] || v;  // 摩托范：token#uid，按 uid 判重（同账号换 token 覆盖原槽）
   if (item.type === 'pppark')   return v.split('#')[0] || v;  // PP停车：手机号#token，按手机号判重
   if (item.type === 'jdwskey')  {                              // 京东：pin=xxx;wskey=yyy; 按 pin 判重（兼容旧 @@ 格式）
@@ -1277,7 +1318,11 @@ const DEBUG = ['1', 'true', 'on'].indexOf(($persistentStore.read('QL_DEBUG') || 
   const storeKey = 'QLCK_' + hit.env;
   const LSEP = hit.lsep || '@@';                  // 本地多账号分隔符（默认 @@；京东值内含 @@，改用 \n）
   const old = $persistentStore.read(storeKey) || '';
-  const oldParts = old ? old.split(LSEP) : [];
+  // 顺丰：本地旧数据里若混有旧版插件整段 Cookie 碎片/「请重新抓包」占位，直接扔掉（否则会永久占着一个假账号槽）
+  const rawOldParts = old ? old.split(LSEP) : [];
+  const oldParts = rawOldParts.filter((s) => hit.type !== 'sfsy' || isSfsyValidPart(s));
+  const cleaned = oldParts.length !== rawOldParts.length;
+  if (cleaned) $persistentStore.write(oldParts.join(LSEP), storeKey);   // 清洗结果落盘，后续推送不再带脏段
   const oldIdents = oldParts.map((s) => normalizeValue(hit, s));
   const known = oldIdents.indexOf(ident) !== -1;
 
@@ -1299,6 +1344,20 @@ const DEBUG = ['1', 'true', 'on'].indexOf(($persistentStore.read('QL_DEBUG') || 
       // 值级自愈：同账号凭证刷新，静默覆盖（账号数不变，由后台 cron 同步青龙）
       oldParts[i] = value;
       $persistentStore.write(oldParts.join(LSEP), storeKey);
+    }
+    // 顺丰：已知账号的重复请求也允许「补推一次」——用于把青龙里旧版插件留下的整段 Cookie 脏值清干净
+    // （upsertEnvValue 会清洗远端脏段；无变化则不会写。7 天内只补推一次，避免高频请求青龙）
+    const CLN_KEY = 'QLSFSYCLN';
+    const needCleanPush = hit.type === 'sfsy' && now - parseInt($persistentStore.read(CLN_KEY) || '0', 10) > 7 * 24 * 60 * 60 * 1000;
+    if (cleaned || needCleanPush) {
+      if (now - parseInt($persistentStore.read('QLPUSH_' + hit.env) || '0', 10) > 10 * 60 * 1000) {
+        $persistentStore.write(String(now), 'QLPUSH_' + hit.env);
+        pushToQinglong(hit, (err) => {
+          if (!err) $persistentStore.write(String(now), CLN_KEY);
+          $done({});
+        });
+        return;
+      }
     }
     return $done({});
   }

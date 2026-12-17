@@ -46,6 +46,7 @@
 | 建行生活 | 建行生活 App | `yunbusiness.ccb.com/(clp_coupon\|clp_service)/txCtrl?txcode=(A3341A038\|autoLogin)` | `A3341A038` 请求体+`mid` 头；`autoLogin` 头 `deviceid`/`mbc-user-agent`+body | `JHSH_BODY` + `JHSH_LOGIN_INFO`（`\|` 分隔） |
 | 永旺 Aeon | 永旺小程序 | `api.aeonbuy.com/.../silentWechatMiniLogin` | 响应体 `data{mobile,token,nickname}` | `aeon_data`（JSON 数组） |
 | 万达智慧商业 | 万达小程序 | `www.wandawic.com/api/wic-member-application/api/user/queryUser` | 请求头 `wic-member-token` + 响应体 `data.userId` | `wdzhsy_token`（JSON 数组） |
+| 顺丰速运 | 顺丰速运 App / 微信小程序 | **`mcs-mimp-web.sf-express.com`**（只认会员业务域） | 请求头 Cookie 中只抽 `sessionId` + `_login_mobile_`（必填）、`_login_user_id_`、`suuid`（可选）→ `sessionId=xxx; _login_mobile_=xxx; _login_user_id_=xxx`；丢弃 `HWWAFSESID`/`HWWAFSESTIME`/`sensorsdata*`/`sajssdk*`/`HSESSION` 等埋点风控 Cookie；按 `_login_mobile_` 判重，多账号 `&` 分隔 | `sfsyUrl` |
 
 > 九号出行变量格式为 `authorization##deviceId`（`##` 分隔），配套脚本见下方「签到脚本」说明。
 > 网上国网用电查询（state-grid 脚本）用账号密码登录、无需抓包，不经过本插件，直接在青龙配 `WSGW_USERNAME`/`WSGW_PASSWORD`。
@@ -130,10 +131,11 @@ git add loon-cookie-plugin && git commit -m "update loon-cookie-plugin" && git p
 - **喜马拉雅极速版抓不到？** 需打开 App 进入「极速赚」页面并确保已登录，Cookie 必须同时带 `1&_token` 和 `1&_device` 两个字段，否则青龙脚本会报「cookie填写出错」。
 - **小豆苗抓不到？** 打开小豆苗 App 首页刷新（任意 `dm.yeemiao.com` 请求都带 `token` 头）。注意其 token 每日过期。
 - **网易新闻抓不到？** 进网易新闻 App → 我的 → 签到（触发 `c.m.163.com/uc/api/sign/v2/commit`）。登录态在 `User-tk`/`User-id` 自定义头，插件已不再强制要求 Cookie 头。
+- **顺丰抓不到 / `sfsyUrl` 里全是 `HWWAFSESID` 之类的埋点？** 必须是**已登录**状态下、打开顺丰速运 App 或微信小程序进入会员/签到/我的页面，让 `mcs-mimp-web.sf-express.com` 的业务请求（`/mcs-mimp/commonPost/...` 或 `/mcs-mimp/commonRoutePost/...`）经过 Loon。脚本只从该域请求的 Cookie 中抽 `sessionId`、`_login_mobile_`（两者必须同时存在，否则视为未登录直接忽略）、`_login_user_id_`、`suuid`，拼成 `sessionId=xxx; _login_mobile_=xxx; _login_user_id_=xxx` 存入 `sfsyUrl`。旧版插件推上去的整段 Cookie 脏值会在下次捕获/同步时自动清掉（青龙变量只保留有效段）。若青龙里 `sfsyUrl` 长期是 `请重新抓包...` 占位，说明还没抓到有效登录态。
 
 ### 全部抓不到任何 Cookie？按顺序自查
 
-1. **确认是最新版插件**：插件详情页看描述，或重装一次（规则里的脚本地址带 `?v=nomiss18` 指纹，版本不对说明还是旧插件）。
+1. **确认是最新版插件**：插件详情页看描述，或重装一次（规则里的脚本地址带 `?v=nomiss19` 指纹，版本不对说明还是旧插件）。
 2. **Loon 三个总开关**：插件开关为开启；配置页顶部「全局代理」不是直连；**Profile（配置）页的 `Script` 开关为开**（关了任何脚本都不执行）。
 3. **MitM 生效**：MitM 开关已开、Loon CA 证书已安装且在 iOS「证书信任设置」里完全信任、「SSL 解密主机名」包含 `hostname` 列表。
 4. **没走 QUIC/HTTP3**：App 用 HTTP/3 时 Loon 看不到明文，可关闭 App 的 QUIC 或换用代理节点重试。

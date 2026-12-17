@@ -180,6 +180,11 @@ function identKeyOf(name, v) {
     const m = t.match(/pin=([^;]+)/);
     return m ? 'jd:' + m[1] : t;
   }
+  // 顺丰 sfsyUrl：按 _login_mobile_ 手机号判重（同账号 sessionId 轮换只留 1 槽，与抓包脚本 normalizeValue 一致）
+  if (name === 'sfsyUrl') {
+    const m = t.match(/_login_mobile_=([^;\s]+)/);
+    return m ? 'sf:' + m[1] : t;
+  }
   // 九号：Authorization|device_id，按 device_id 判重
   if (name === 'NINEBOT_ACCOUNTS') {
     const i = t.indexOf('|');
@@ -224,9 +229,24 @@ function identKeyOf(name, v) {
   return t;
 }
 
+// 顺丰 sfsyUrl 有效段判定：必须同时含 sessionId= 与 _login_mobile_=（非 xxx 占位），
+// 用于过滤旧版插件推上去的整段 Cookie（埋点/风控碎片）与「请重新抓包」占位文案
+function isSfsyValidPart(s) {
+  const t = String(s || '');
+  if (!t || /请重新抓包|TO_BE_FILLED/i.test(t)) return false;
+  const sid = (t.match(/(?:^|[;\s])sessionId=([^;\s]+)/) || [])[1] || '';
+  const phone = (t.match(/(?:^|[;\s])_login_mobile_=([^;\s]+)/) || [])[1] || '';
+  const bad = (x) => !x || /^xxx$/i.test(x);
+  return !bad(sid) && !bad(phone);
+}
+
 function normalizeLocal(name, v, sep) {
   const lsep = LOCAL_SEP[name] || '@@';
   const parts = String(v || '').split(lsep).map((s) => s.trim()).filter((s) => s);
+  if (name === 'sfsyUrl') {
+    // 顺丰：只保留含完整登录字段（sessionId + _login_mobile_）的段，旧版插件留下的整段 Cookie 碎片全部丢弃
+    return parts.filter((s) => isSfsyValidPart(s)).join(sep);
+  }
   return parts.join(sep);
 }
 
@@ -292,6 +312,7 @@ function upsertEnv(cfg, name, value, results, done) {
       const put = (s) => {
         const t = s.trim();
         if (!t || /^TO_BE_FILLED$/i.test(t)) return;
+        if (name === 'sfsyUrl' && !isSfsyValidPart(t)) return;   // 顺丰：丢弃埋点碎片/占位文案
         const k = identKeyOf(name, t);
         const idx = keys.indexOf(k);
         if (idx === -1) { keys.push(k); merged.push(t); }
@@ -358,7 +379,10 @@ function upsertEnv(cfg, name, value, results, done) {
       if (devs.some((d) => d)) pending.push({ name: rule.targets[1], value: devs.join(rule.sep) });
       return;
     }
-    pending.push({ name: n, value: normalizeLocal(n, v, SEP[n] || '&') });
+    const localVal = normalizeLocal(n, v, SEP[n] || '&');
+    // 顺丰：本地只剩埋点碎片时（过滤后为空）不推，避免把青龙变量写成空值或建一个空变量
+    if (n === 'sfsyUrl' && !localVal) return;
+    pending.push({ name: n, value: localVal });
   });
   if (!pending.length) {
     $notification.post('🟡 青龙同步', '本地无已捕获 Cookie', '先打开对应 App 登录一次');
